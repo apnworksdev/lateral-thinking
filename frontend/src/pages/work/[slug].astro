@@ -79,21 +79,13 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     data-prev={prevHref}
     data-next={nextHref}
   >
-    <a href="/work" data-work-back>
-      <span class="menu__bracket" aria-hidden="true">[</span>{" "}All work{" "}<span class="menu__bracket" aria-hidden="true">]</span>
-    </a>
+    <a href="/work" data-work-back>All work</a>
     {
       nav.index >= 0 && (
         <span class="project__chrome-count"><span class="project__chrome-count-bracket">[</span>{pad(nav.index + 1)} / {pad(nav.total)}<span class="project__chrome-count-bracket">]</span></span>
       )
     }
-    {
-      nextHref && (
-        <a href={nextHref} data-project-next>
-          <span class="menu__bracket" aria-hidden="true">[</span>{" "}Next{" "}<span class="menu__bracket" aria-hidden="true">]</span>
-        </a>
-      )
-    }
+    {nextHref && <a href={nextHref} data-project-next>Next</a>}
   </nav>
   <article class="project">
     <header class="project__header">
