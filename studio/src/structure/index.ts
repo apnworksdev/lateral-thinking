@@ -21,9 +21,9 @@ export const structure: StructureResolver = (S) =>
         .icon(EnvelopeIcon)
         .child(S.document().schemaType('contactPage').documentId('contactPage').title('Contact')),
       S.listItem()
-        .title('Us')
+        .title('About')
         .icon(UsersIcon)
-        .child(S.document().schemaType('usPage').documentId('usPage').title('Us')),
+        .child(S.document().schemaType('usPage').documentId('usPage').title('About')),
       S.listItem()
         .title('Servicios')
         .icon(CaseIcon)

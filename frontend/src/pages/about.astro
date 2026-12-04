@@ -1,0 +1,21 @@
+---
+import AboutPage from "../components/AboutPage.astro";
+import Menu from "../components/Menu.astro";
+import Layout from "../layouts/Layout.astro";
+import { getUsPage } from "../utils/sanity";
+import "../styles/pages/about.css";
+// En móvil About va a una sola columna.
+
+const page = await getUsPage();
+---
+
+<Layout title="About" fullBleed>
+  <Menu />
+  {
+    page ? (
+      <AboutPage page={page} />
+    ) : (
+      <p class="us-empty">Publica About en el Studio para verla aquí.</p>
+    )
+  }
+</Layout>

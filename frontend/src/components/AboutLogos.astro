@@ -1,0 +1,33 @@
+---
+import { placeholderLogoCount, type ClientLogo } from "../utils/logos";
+
+interface Props {
+  logos: ClientLogo[];
+  sanity?: string;
+}
+
+const { logos, sanity } = Astro.props;
+const placeholders = Array.from({ length: placeholderLogoCount });
+---
+
+<ul class="about-logos" aria-label="Clients" data-sanity={sanity}>
+  {
+    logos.length > 0
+      ? logos.map((logo) => (
+          <li class="about-logos__item">
+            {logo.href ? (
+              <a href={logo.href} target="_blank" rel="noopener noreferrer" aria-label={logo.alt}>
+                <img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" />
+              </a>
+            ) : (
+              <img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" />
+            )}
+          </li>
+        ))
+      : placeholders.map(() => (
+          <li class="about-logos__item about-logos__item--placeholder" aria-hidden="true">
+            <span></span>
+          </li>
+        ))
+  }
+</ul>

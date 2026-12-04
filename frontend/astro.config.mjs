@@ -25,6 +25,10 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   // Set to 'server' for Visual Editing and on-demand rendering
   output: "server",
+  // /us pasó a /about.
+  redirects: {
+    "/us": "/about",
+  },
   adapter: netlify({
     // Astro 6 ya no reexporta verifyOptions desde "astro/assets"; evita el image service de Netlify.
     imageCDN: false,

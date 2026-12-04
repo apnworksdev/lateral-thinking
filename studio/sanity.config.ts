@@ -35,7 +35,7 @@ export default defineConfig({
             filter: `_id == "contactPage"`,
           },
           {
-            route: '/us',
+            route: '/about',
             filter: `_id == "usPage"`,
           },
           {

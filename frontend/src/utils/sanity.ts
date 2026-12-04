@@ -181,6 +181,7 @@ export async function getUsPage(): Promise<UsPage | null> {
       _id,
       _type,
       images[] ${imageProjection},
+      logos[] ${imageProjection},
       formTitle,
       sections[]{
         _key,
@@ -319,6 +320,9 @@ export interface UsPage {
   _id: string;
   _type: "usPage";
   images?: SanityImage[];
+  /** About: client logos (alt + optional href). */
+  logos?: (SanityImage & { _key?: string; href?: string })[];
+  /** Used by Contact (form heading), not About. */
   formTitle?: string;
   sections?: UsSection[];
 }
