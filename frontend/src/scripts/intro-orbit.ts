@@ -11,15 +11,14 @@ import {
 export const INTRO_READY_MS = 2000;
 const EXIT_DURATION = 900;
 
-/* Timeline (ms) — solo entrada; luego interactiva hasta que el usuario sale. */
 const LOGO_END = 500;
 const LINES_START = 300;
 const LINES_END = 1500;
 const LINE_STAGGER = 35;
 const FOLLOW_START = 1600;
 
-/* Las imágenes siguen al ratón (formación con offsets del layout izquierdo). */
-const FOLLOW_LERP = 0.1;
+/** Cuánto se conserva el offset relativo al seguir el ratón (1 = masa rígida). */
+const SPREAD = 0.45;
 const HOVER_LERP = 0.12;
 const HOVER_GROW = 0.25;
 const LINE_OPACITY = 0.5;
@@ -28,16 +27,21 @@ const SCREEN_MARGIN = 48;
 type Item = {
   el: HTMLLIElement;
   line: SVGLineElement;
-  /** Offset respecto al centroide de la formación (px), medido al montar. */
+  /** Reposo en coords de viewport (centro). */
+  restX: number;
+  restY: number;
+  /** Offset respecto al centroide de reposo. */
   ox: number;
   oy: number;
+  /** Posición actual en viewport. */
+  curX: number;
+  curY: number;
+  /** Velocidad de seguimiento propia (más fluido, no en bloque). */
+  lag: number;
   w: number;
   h: number;
   order: number;
   hover: number;
-  /** Posición actual en coords de escena (centro de la imagen). */
-  x: number;
-  y: number;
   drawn: number;
 };
 
@@ -111,28 +115,31 @@ export function initIntro(intro: HTMLElement) {
     return {
       el,
       line,
+      restX: 0,
+      restY: 0,
       ox: 0,
       oy: 0,
+      curX: 0,
+      curY: 0,
+      lag: 0.05 + (index % 7) * 0.018,
       w: 0,
       h: 0,
       order: index,
       hover: 0,
-      x: 0,
-      y: 0,
       drawn: 1,
     };
   });
 
-  let nodeX = 0;
-  let nodeY = 0;
-  let originX = 0;
-  let originY = 0;
-  /** Centroide de reposo (formación izquierda) en coords de escena. */
-  let restCX = 0;
-  let restCY = 0;
-  /** Centroide actual que persigue al ratón. */
-  let followX = 0;
-  let followY = 0;
+  let nodeVX = 0;
+  let nodeVY = 0;
+  let canExit = false;
+  let pointerX: number | null = null;
+  let pointerY: number | null = null;
+
+  const lineDuration = Math.max(
+    400,
+    LINES_END - LINES_START - (items.length - 1) * LINE_STAGGER,
+  );
 
   const fitToScreen = () => {
     items.forEach(({ el }) => {
@@ -157,58 +164,37 @@ export function initIntro(intro: HTMLElement) {
     node.style.transform = "";
     if (!mobileLayout) fitToScreen();
 
-    const sceneRect = scene.getBoundingClientRect();
     const nodeRect = node.getBoundingClientRect();
-    originX = sceneRect.left;
-    originY = sceneRect.top;
-    nodeX = nodeRect.left + nodeRect.width / 2 - originX;
-    nodeY = nodeRect.top + nodeRect.height / 2 - originY;
+    nodeVX = nodeRect.left + nodeRect.width / 2;
+    nodeVY = nodeRect.top + nodeRect.height / 2;
 
-    const centers = items.map((item) => {
+    items.forEach((item) => {
       const rect = item.el.getBoundingClientRect();
+      item.restX = rect.left + rect.width / 2;
+      item.restY = rect.top + rect.height / 2;
+      item.curX = item.restX;
+      item.curY = item.restY;
       item.w = item.el.offsetWidth;
       item.h = item.el.offsetHeight;
-      return {
-        item,
-        x: rect.left + rect.width / 2 - originX,
-        y: rect.top + rect.height / 2 - originY,
-      };
     });
 
-    restCX = centers.reduce((s, c) => s + c.x, 0) / Math.max(1, centers.length);
-    restCY = centers.reduce((s, c) => s + c.y, 0) / Math.max(1, centers.length);
-    followX = restCX;
-    followY = restCY;
-
-    centers.forEach(({ item, x, y }, index) => {
-      item.ox = x - restCX;
-      item.oy = y - restCY;
-      item.x = x;
-      item.y = y;
-      item.order = index;
+    const cx = items.reduce((s, i) => s + i.restX, 0) / items.length;
+    const cy = items.reduce((s, i) => s + i.restY, 0) / items.length;
+    items.forEach((item) => {
+      item.ox = item.restX - cx;
+      item.oy = item.restY - cy;
     });
 
-    // Stagger por ángulo respecto al nodo (abanico).
     [...items]
       .sort(
         (a, b) =>
-          Math.atan2(a.y - nodeY, a.x - nodeX) - Math.atan2(b.y - nodeY, b.x - nodeX),
+          Math.atan2(a.restY - nodeVY, a.restX - nodeVX) -
+          Math.atan2(b.restY - nodeVY, b.restX - nodeVX),
       )
       .forEach((item, order) => {
         item.order = order;
       });
   };
-
-  let pointerX: number | null = null;
-  let pointerY: number | null = null;
-  let touchX: number | null = null;
-  let touchY: number | null = null;
-  let canExit = false;
-
-  const lineDuration = Math.max(
-    400,
-    LINES_END - LINES_START - (items.length - 1) * LINE_STAGGER,
-  );
 
   const setNode = (opacity: number, scale: number, tx = 0, ty = 0) => {
     node.style.opacity = String(opacity);
@@ -216,31 +202,24 @@ export function initIntro(intro: HTMLElement) {
   };
 
   const renderLine = (item: Item, lineP: number, fade: number) => {
-    const x = nodeX + (item.x - nodeX) * Math.max(lineP, 0);
-    const y = nodeY + (item.y - nodeY) * Math.max(lineP, 0);
-    item.line.setAttribute("x1", String(nodeX));
-    item.line.setAttribute("y1", String(nodeY));
-    item.line.setAttribute("x2", String(x));
-    item.line.setAttribute("y2", String(y));
+    const svgRect = svg.getBoundingClientRect();
+    const x1 = nodeVX - svgRect.left;
+    const y1 = nodeVY - svgRect.top;
+    const x2 = nodeVX + (item.curX - nodeVX) * Math.max(lineP, 0) - svgRect.left;
+    const y2 = nodeVY + (item.curY - nodeVY) * Math.max(lineP, 0) - svgRect.top;
+    item.line.setAttribute("x1", String(x1));
+    item.line.setAttribute("y1", String(y1));
+    item.line.setAttribute("x2", String(x2));
+    item.line.setAttribute("y2", String(y2));
     item.line.style.strokeOpacity = String(LINE_OPACITY * clamp(lineP * 4, 0, 1) * fade);
   };
 
-  const placeItem = (item: Item, scale: number, opacity: number) => {
-    // left/top del li es el ancla con translate(-50%,-50%); movemos con transform.
-    const restLeft = item.x - item.ox - (item.x - followX);
-    // Posición deseada del centro: follow + offset
-    const cx = followX + item.ox;
-    const cy = followY + item.oy;
-    item.x = cx;
-    item.y = cy;
-    // Convertir a offset respecto al left/top CSS original (centroide rest + ox).
-    const homeX = restCX + item.ox;
-    const homeY = restCY + item.oy;
-    const dx = cx - homeX;
-    const dy = cy - homeY;
+  const writeItem = (item: Item, scale: number, opacity: number) => {
+    const dx = item.curX - item.restX;
+    const dy = item.curY - item.restY;
     item.el.style.transform = `translate3d(${dx}px, ${dy}px, 0) translate(-50%, -50%) scale(${scale})`;
     item.el.style.opacity = String(opacity);
-    void restLeft;
+    item.drawn = scale;
   };
 
   let exitStart = 0;
@@ -253,8 +232,8 @@ export function initIntro(intro: HTMLElement) {
     exitStart = time;
     markSeen();
     exitFrom = items.map((item) => ({
-      x: item.x,
-      y: item.y,
+      x: item.curX,
+      y: item.curY,
       scale: item.drawn,
       opacity: Number(item.el.style.opacity) || 0,
     }));
@@ -293,14 +272,9 @@ export function initIntro(intro: HTMLElement) {
     const e = easeInOutCubic(t);
     items.forEach((item, index) => {
       const from = exitFrom[index];
-      const cx = lerp(from.x, nodeX, e);
-      const cy = lerp(from.y, nodeY, e);
-      const homeX = restCX + item.ox;
-      const homeY = restCY + item.oy;
-      item.el.style.transform = `translate3d(${cx - homeX}px, ${cy - homeY}px, 0) translate(-50%, -50%) scale(${from.scale * (1 - e)})`;
-      item.el.style.opacity = String(from.opacity * (1 - e));
-      item.x = cx;
-      item.y = cy;
+      item.curX = lerp(from.x, nodeVX, e);
+      item.curY = lerp(from.y, nodeVY, e);
+      writeItem(item, from.scale * (1 - e), from.opacity * (1 - e));
       renderLine(item, 1, 1 - e);
     });
     if (flip) {
@@ -317,22 +291,18 @@ export function initIntro(intro: HTMLElement) {
     pointerY = event.clientY;
   };
   const onTouchStart = (event: TouchEvent) => {
-    touchX = event.touches[0]?.clientX ?? null;
-    touchY = event.touches[0]?.clientY ?? null;
-    if (touchX !== null) pointerX = touchX;
-    if (touchY !== null) pointerY = touchY;
+    const t = event.touches[0];
+    if (!t) return;
+    pointerX = t.clientX;
+    pointerY = t.clientY;
   };
   const onTouchMove = (event: TouchEvent) => {
     if (state === "exit") return;
     event.preventDefault();
-    touchX = event.touches[0]?.clientX ?? touchX;
-    touchY = event.touches[0]?.clientY ?? touchY;
-    if (touchX !== null) pointerX = touchX;
-    if (touchY !== null) pointerY = touchY;
-  };
-  const onTouchEnd = () => {
-    touchX = null;
-    touchY = null;
+    const t = event.touches[0];
+    if (!t) return;
+    pointerX = t.clientX;
+    pointerY = t.clientY;
   };
   const onResize = () => {
     if (state === "wait") return;
@@ -348,7 +318,7 @@ export function initIntro(intro: HTMLElement) {
 
     if (reduced) {
       items.forEach((item) => {
-        placeItem(item, 1, 1);
+        writeItem(item, 1, 1);
         renderLine(item, 1, 1);
       });
       setNode(1, 1);
@@ -359,14 +329,10 @@ export function initIntro(intro: HTMLElement) {
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     cleanups.push(() => {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
-      window.removeEventListener("touchcancel", onTouchEnd);
     });
 
     let t0: number | null = null;
@@ -391,21 +357,13 @@ export function initIntro(intro: HTMLElement) {
         return;
       }
 
-      const frames = dt * 60;
+      const frames = Math.max(0.01, dt * 60);
       const logoP = easeOutExpo(clamp(t / LOGO_END, 0, 1));
       setNode(logoP, lerp(0.8, 1, logoP));
 
-      /* Tras la entrada: el centroide sigue al ratón (coords de escena). */
-      if (t >= FOLLOW_START && pointerX !== null && pointerY !== null) {
-        const targetX = clamp(pointerX - originX, SCREEN_MARGIN, scene.clientWidth - SCREEN_MARGIN);
-        const targetY = clamp(pointerY - originY, SCREEN_MARGIN, scene.clientHeight - SCREEN_MARGIN);
-        const k = 1 - Math.pow(1 - FOLLOW_LERP, frames);
-        followX = lerp(followX, targetX, k);
-        followY = lerp(followY, targetY, k);
-      } else {
-        followX = lerp(followX, restCX, 1 - Math.pow(1 - FOLLOW_LERP, frames));
-        followY = lerp(followY, restCY, 1 - Math.pow(1 - FOLLOW_LERP, frames));
-      }
+      const follow = t >= FOLLOW_START && pointerX !== null && pointerY !== null;
+      const maxX = window.innerWidth - SCREEN_MARGIN;
+      const maxY = window.innerHeight - SCREEN_MARGIN;
 
       const appears: number[] = [];
       items.forEach((item, index) => {
@@ -414,31 +372,31 @@ export function initIntro(intro: HTMLElement) {
         const appear = clamp((lineP - 0.9) / 0.1, 0, 1);
         appears[index] = appear;
 
-        const homeX = restCX + item.ox;
-        const homeY = restCY + item.oy;
-        const cx = followX + item.ox;
-        const cy = followY + item.oy;
-        item.x = cx;
-        item.y = cy;
+        let targetX = item.restX;
+        let targetY = item.restY;
+        if (follow) {
+          // Cada una persigue al ratón con su offset (no masa rígida) y su propio lag.
+          targetX = clamp(pointerX + item.ox * SPREAD, SCREEN_MARGIN, maxX);
+          targetY = clamp(pointerY + item.oy * SPREAD, SCREEN_MARGIN, maxY);
+        }
+        const k = 1 - Math.pow(1 - item.lag, frames);
+        item.curX = lerp(item.curX, targetX, k);
+        item.curY = lerp(item.curY, targetY, k);
+
         const pop = lerp(0.85, 1, appear);
-        item.el.style.transform = `translate3d(${cx - homeX}px, ${cy - homeY}px, 0) translate(-50%, -50%) scale(${pop})`;
-        item.el.style.opacity = String(appear);
-        item.drawn = pop;
+        writeItem(item, pop, appear);
         renderLine(item, lineP, 1);
       });
 
-      /* Hover grow (ratón fino) */
       let hit = -1;
       if (finePointer && pointerX !== null && pointerY !== null) {
-        const px = pointerX - originX;
-        const py = pointerY - originY;
         let best = Infinity;
         items.forEach((item, index) => {
           if (appears[index] < 0.5) return;
           const hw = (item.w * item.drawn) / 2;
           const hh = (item.h * item.drawn) / 2;
-          const dx = px - item.x;
-          const dy = py - item.y;
+          const dx = pointerX - item.curX;
+          const dy = pointerY - item.curY;
           if (Math.abs(dx) > hw || Math.abs(dy) > hh) return;
           const d = dx * dx + dy * dy;
           if (d < best) {
@@ -452,11 +410,8 @@ export function initIntro(intro: HTMLElement) {
       items.forEach((item, index) => {
         item.hover = lerp(item.hover, index === hit ? 1 : 0, hoverK);
         const scale = item.drawn * (1 + HOVER_GROW * item.hover);
-        const homeX = restCX + item.ox;
-        const homeY = restCY + item.oy;
-        item.el.style.transform = `translate3d(${item.x - homeX}px, ${item.y - homeY}px, 0) translate(-50%, -50%) scale(${scale})`;
+        writeItem(item, scale, appears[index]);
         item.el.style.zIndex = index === hit ? "40" : String(3 + index);
-        item.drawn = scale;
       });
     });
 
