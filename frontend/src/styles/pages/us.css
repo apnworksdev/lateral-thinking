@@ -294,6 +294,7 @@
 
 html.intro-open {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 html:not(.intro-open) .intro {
@@ -301,37 +302,31 @@ html:not(.intro-open) .intro {
 }
 
 .intro {
+  --d: 900ms;
   position: fixed;
   inset: 0;
   z-index: 30;
   background: #fff;
   cursor: pointer;
-  transition: opacity 0.7s ease;
+  touch-action: none;
 }
 
+/* Gather (JS) then fade; with `.home` the white veil drops and a circle reveals it. */
 .intro.is-leaving {
   opacity: 0;
   pointer-events: none;
+  transition: opacity calc(var(--d) * 0.6) var(--ease-inout) calc(var(--d) * 0.4);
+}
+
+.intro.is-leaving.is-revealing {
+  opacity: 1;
+  background: transparent;
+  transition: none;
 }
 
 .intro .us__node,
-.intro .us__lines,
 .intro .us__gallery li {
   opacity: 0;
-}
-
-.intro.is-circles .us__node {
-  opacity: 1;
-  transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.intro.is-images .us__gallery li {
-  opacity: 1;
-  transition: opacity 1.2s ease;
-}
-
-.intro.is-lines .us__lines {
-  opacity: 1;
 }
 
 .intro a {
@@ -342,19 +337,47 @@ html:not(.intro-open) .intro {
   overflow: visible;
 }
 
-.intro .us__node,
-.intro .us__node--small {
-  position: fixed;
+/* Lines sit behind everything (node z-index 13, images 3–23 by depth). */
+.intro .us__lines {
+  z-index: 1;
+}
+
+.intro .us__lines line {
+  stroke: #777877;
+  stroke-width: 0.75;
+  stroke-linecap: round;
+  stroke-opacity: 0;
 }
 
 .intro .us__node {
+  position: fixed;
+  z-index: 13;
   left: 50%;
   top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  /* Opaque so lines hide behind the mark. */
+  background: #fff;
+  border: 0;
+  will-change: transform, opacity;
 }
 
-.intro .us__node--small {
-  left: calc(50% + 108.77px);
-  top: calc(50% - 8.95px);
+.intro .us__node-mark {
+  display: block;
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+}
+
+.intro .us__node[data-node-variant="both"] .us__node-mark {
+  width: 40%;
+  height: 40%;
+}
+
+.intro .us__gallery li {
+  will-change: transform, opacity;
 }
 
 @media (max-width: 1023px) {
@@ -394,12 +417,6 @@ html:not(.intro-open) .intro {
     height: 17.6vw;
   }
 
-  .intro .us__node--small {
-    left: 60.6%;
-    top: 47.8%;
-    width: 4.73vw;
-    height: 9.84vw;
-  }
 
   .intro .us__gallery li:nth-child(1) { left: 54.5%; top: 7.6%; width: 25.1%; }
   .intro .us__gallery li:nth-child(2) { left: 85.3%; top: 9.8%; width: 19.5%; }

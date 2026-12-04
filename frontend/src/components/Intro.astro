@@ -3,6 +3,12 @@ import { urlFor } from "../utils/image";
 import { getIntroPage } from "../utils/sanity";
 import "../styles/pages/us.css";
 
+type NodeVariant = "logo" | "thinker" | "both";
+interface Props {
+  nodeVariant?: NodeVariant;
+}
+
+const { nodeVariant = "logo" } = Astro.props;
 const page = await getIntroPage();
 
 const slots = [
@@ -53,8 +59,14 @@ const images = (page?.images ?? []).flatMap((image) => {
       <div class="us">
         <div class="us__scene" data-us-scene>
           <svg class="us__lines" aria-hidden="true"></svg>
-          <div class="us__node" data-us-node aria-hidden="true"></div>
-          <div class="us__node us__node--small" aria-hidden="true"></div>
+          <div class="us__node" data-us-node data-node-variant={nodeVariant} aria-hidden="true">
+            {(nodeVariant === "logo" || nodeVariant === "both") && (
+              <img class="us__node-mark" src="/placeholders/logo.svg" alt="" />
+            )}
+            {(nodeVariant === "thinker" || nodeVariant === "both") && (
+              <img class="us__node-mark" src="/placeholders/thinker.svg" alt="" />
+            )}
+          </div>
           <ul class="us__gallery">
             {images.map((image, index) => {
               const spot = place(index);
@@ -72,182 +84,14 @@ const images = (page?.images ?? []).flatMap((image) => {
 }
 
 <script>
+  import { initIntro } from "../scripts/intro-orbit";
+
   const intro = document.querySelector("[data-intro]");
   if (!(intro instanceof HTMLElement)) {
     document.documentElement.classList.remove("intro-open");
   } else if (!document.documentElement.classList.contains("intro-open")) {
     intro.remove();
   } else {
-    const scene = intro.querySelector("[data-us-scene]");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const enter = () => {
-      if (!intro.isConnected || intro.classList.contains("is-leaving")) return;
-      document.cookie = "lt-intro=1; Max-Age=604800; Path=/; SameSite=Lax";
-      intro.classList.add("is-leaving");
-      window.setTimeout(() => {
-        document.documentElement.classList.remove("intro-open");
-        intro.remove();
-      }, 700);
-    };
-
-    intro.addEventListener("click", (event) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest("a")) return;
-      enter();
-    });
-
-    window.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") enter();
-    });
-
-    if (!(scene instanceof HTMLElement)) {
-      intro.classList.add("is-circles", "is-lines", "is-images");
-    } else {
-      const svg = scene.querySelector(".us__lines");
-      const node = scene.querySelector("[data-us-node]");
-      const items = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
-
-      if (svg instanceof SVGSVGElement && node instanceof HTMLElement && items.length > 0) {
-        const lines = items.map(() => {
-          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          svg.appendChild(line);
-          return line;
-        });
-
-        const motion = items.map((_, index) => ({
-          phase: index * 1.37,
-          ax: 16 + (index % 5) * 3,
-          ay: 12 + (index % 4) * 4,
-          sx: 0.45 + (index % 3) * 0.12,
-          sy: 0.32 + (index % 4) * 0.09,
-        }));
-
-        let moving = reduced;
-        let moveBlend = 0;
-        let energy = 1;
-        let clock = 0;
-        let last = performance.now();
-        let pointerX: number | null = null;
-        let pointerY: number | null = null;
-        let lineProgress = reduced ? 1 : 0;
-        let lineStartedAt: number | null = null;
-        let imagesShown = reduced;
-        let restBoxes: DOMRect[] | null = null;
-        const lineDuration = 1800;
-        const screenMargin = 48;
-        const mobileLayout = window.matchMedia("(max-width: 1023px)").matches;
-
-        const fitToScreen = () => {
-          items.forEach((item) => {
-            const box = item.getBoundingClientRect();
-            if (box.height < 2) return;
-            let shift = 0;
-            if (box.top < screenMargin) shift = screenMargin - box.top;
-            const overflow = box.bottom + shift - (window.innerHeight - screenMargin);
-            if (overflow > 1) shift -= overflow;
-            if (Math.abs(shift) > 1) {
-              const current = parseFloat(getComputedStyle(item).top);
-              item.style.top = `${current + shift}px`;
-            }
-          });
-        };
-
-        const easeInOut = (t: number) =>
-          t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
-
-        const draw = () => {
-          const sceneRect = scene.getBoundingClientRect();
-          const nodeRect = node.getBoundingClientRect();
-          const x1 = nodeRect.left + nodeRect.width / 2 - sceneRect.left;
-          const y1 = nodeRect.top + nodeRect.height / 2 - sceneRect.top;
-
-          items.forEach((item, index) => {
-            const rect = item.getBoundingClientRect();
-            const x2 = rect.left - sceneRect.left;
-            const y2 = rect.top - sceneRect.top;
-            const length = Math.hypot(x2 - x1, y2 - y1);
-            const line = lines[index];
-            line.setAttribute("x1", String(x1));
-            line.setAttribute("y1", String(y1));
-            line.setAttribute("x2", String(x2));
-            line.setAttribute("y2", String(y2));
-            line.style.strokeDasharray = String(length);
-            line.style.strokeDashoffset = String(length * (1 - lineProgress));
-          });
-        };
-
-        window.addEventListener("pointermove", (event) => {
-          if (!moving || pointerX === null || pointerY === null) {
-            pointerX = event.clientX;
-            pointerY = event.clientY;
-            return;
-          }
-          const dist = Math.hypot(event.clientX - pointerX, event.clientY - pointerY);
-          energy = Math.min(7, energy + dist * 0.02);
-          pointerX = event.clientX;
-          pointerY = event.clientY;
-        });
-
-        const tick = (now: number) => {
-          if (!intro.isConnected) return;
-          if (lineStartedAt !== null && lineProgress < 1) {
-            const t = Math.min(1, (now - lineStartedAt) / lineDuration);
-            lineProgress = easeInOut(t);
-            if (t === 1 && !imagesShown) {
-              lineProgress = 1;
-              imagesShown = true;
-              show("is-images");
-              window.setTimeout(() => {
-                moving = true;
-                last = performance.now();
-              }, 1200);
-            }
-          }
-          if (!moving && !mobileLayout) fitToScreen();
-          if (moving && !reduced) {
-            if (!restBoxes) restBoxes = items.map((item) => item.getBoundingClientRect());
-            const dt = Math.min(0.05, (now - last) / 1000);
-            last = now;
-            energy += (1 - energy) * 0.025;
-            clock += dt * energy;
-            moveBlend = Math.min(1, moveBlend + dt / 1.6);
-            const blend = moveBlend * moveBlend * (3 - 2 * moveBlend);
-            items.forEach((item, index) => {
-              const step = motion[index];
-              const dx = Math.sin(clock * step.sx + step.phase) * step.ax * blend;
-              let dy = Math.cos(clock * step.sy + step.phase * 1.3) * step.ay * blend;
-              const box = restBoxes?.[index];
-              if (box) {
-                const roomBelow = window.innerHeight - screenMargin - box.bottom;
-                const roomAbove = box.top - screenMargin;
-                const maxDy = roomBelow <= 0 ? 0 : roomBelow;
-                const minDy = roomAbove <= 0 ? 0 : -roomAbove;
-                dy = Math.min(maxDy, Math.max(minDy, dy));
-              }
-              item.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-            });
-          }
-          draw();
-          requestAnimationFrame(tick);
-        };
-
-        requestAnimationFrame(tick);
-
-        const show = (name: string) => intro.classList.add(name);
-
-        if (reduced) {
-          show("is-circles");
-          show("is-lines");
-          show("is-images");
-        } else {
-          window.setTimeout(() => show("is-circles"), 800);
-          window.setTimeout(() => {
-            show("is-lines");
-            lineStartedAt = performance.now();
-          }, 1800);
-        }
-      }
-    }
+    initIntro(intro);
   }
 </script>
