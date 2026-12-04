@@ -187,7 +187,7 @@
   list-style: none;
 }
 
-/* El mask va en ::before para que el outline de foco (en el <a>) no quede recortado. */
+/* El mask va en ::before para que el outline de foco (en el <a> del mark) no quede recortado. */
 .menu__mark,
 .menu__brand {
   position: relative;
@@ -223,6 +223,7 @@
 .menu__brand {
   width: 14px;
   height: 68px;
+  pointer-events: none;
 }
 
 .menu__brand::before {
@@ -230,21 +231,18 @@
   mask-image: url("/logos/logo.svg");
 }
 
-.menu__mark:hover::before,
-.menu__brand:hover::before {
+.menu__mark:hover::before {
   background-color: var(--menu-active);
 }
 
 /* Foco visible en todo lo clicable del menú. */
 .menu__list a:focus-visible,
-.menu__mark:focus-visible,
-.menu__brand:focus-visible {
+.menu__mark:focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 4px;
 }
 
-.menu__mark:focus-visible,
-.menu__brand:focus-visible {
+.menu__mark:focus-visible {
   outline-color: var(--menu-active);
 }
 
