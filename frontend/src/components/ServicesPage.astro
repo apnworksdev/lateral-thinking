@@ -217,7 +217,10 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
                   data-services-toggle
                 >
                   <span class="menu__bracket" aria-hidden="true">[</span>{" "}
-                  <span data-services-toggle-label>SEE MORE</span>
+                  <span class="services__toggle-label" data-services-toggle-label>
+                    <span class="services__toggle-text" data-open="false">SEE MORE</span>
+                    <span class="services__toggle-text" data-open="true" aria-hidden="true">CLOSE</span>
+                  </span>
                   {" "}<span class="menu__bracket" aria-hidden="true">]</span>
                 </button>
                 <div class="services__list" id={listId} data-services-list>
@@ -291,8 +294,8 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
     w: number;
   };
 
-  const GATHER_MS = 350;
-  const REVEAL_MS = 350;
+  const GATHER_MS = 480;
+  const REVEAL_MS = 480;
   const EASE = "cubic-bezier(0.7, 0, 0.2, 1)"; // --ease-inout
 
   function initServices() {
@@ -303,13 +306,11 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
     // Lists open/close (height animates in CSS via grid-template-rows).
     root.querySelectorAll<HTMLButtonElement>("[data-services-toggle]").forEach((toggle) => {
       const list = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-      const label = toggle.querySelector("[data-services-toggle-label]");
       if (!list) return;
       toggle.addEventListener("click", () => {
         const open = toggle.getAttribute("aria-expanded") !== "true";
         toggle.setAttribute("aria-expanded", String(open));
         list.classList.toggle("is-open", open);
-        if (label) label.textContent = open ? "CLOSE" : "SEE MORE";
       });
     });
 
@@ -368,6 +369,18 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
     const nextFrames = () =>
       new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
+    const gatherLines = () =>
+      new Promise<void>((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        scene.dispatchEvent(new CustomEvent("constellation:gather", { detail: { done } }));
+        window.setTimeout(done, GATHER_MS + 320);
+      });
+
     const swap = async (items: SceneImage[]) => {
       const loading = preload(items);
 
@@ -375,8 +388,10 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
         const target = centerOf(node.getBoundingClientRect());
         const old = [...gallery.children] as HTMLElement[];
         const stagger = old.length > 1 ? Math.min(20, 100 / (old.length - 1)) : 0;
-        await Promise.all(
-          old.map((li, i) => {
+        // Imágenes y líneas se recogen al centro a la vez.
+        await Promise.all([
+          gatherLines(),
+          ...old.map((li, i) => {
             const from = centerOf(li.getBoundingClientRect());
             const dx = target.x - from.x;
             const dy = target.y - from.y;
@@ -390,13 +405,14 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
               )
               .finished.catch(() => {});
           }),
-        );
+        ]);
       }
 
       await loading;
       const fresh = items.map(buildItem);
       if (!reduced) fresh.forEach((li) => (li.style.opacity = "0"));
       gallery.replaceChildren(...fresh);
+      // Constellation rebuild + líneas crecen desde el nodo.
       scene.dispatchEvent(new Event("constellation:refresh"));
       if (reduced) return;
 
@@ -418,7 +434,14 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
           return animation.finished
             .catch(() => {})
             .then(() => {
-              li.style.opacity = "";
+              // commitStyles evita el flash: sin esto, cancel() vuelve al opacity:0 del CSS.
+              try {
+                animation.commitStyles();
+              } catch {
+                li.style.opacity = "1";
+                li.style.translate = "0";
+                li.style.scale = "1";
+              }
               animation.cancel();
             });
         }),

@@ -70,13 +70,31 @@ const images = (page.images ?? []).flatMap((image) => {
   ];
 });
 
+function logoAspectRatio(logo: NonNullable<UsPage["logos"]>[number]) {
+  const w = logo.width;
+  const h = logo.height;
+  if (w && h) {
+    const crop = logo.crop;
+    if (crop) {
+      const ew = w * (1 - (crop.left ?? 0) - (crop.right ?? 0));
+      const eh = h * (1 - (crop.top ?? 0) - (crop.bottom ?? 0));
+      if (ew > 0 && eh > 0) return ew / eh;
+    }
+    return w / h;
+  }
+  return logo.aspectRatio && logo.aspectRatio > 0 ? logo.aspectRatio : 1;
+}
+
 const logos: ClientLogo[] = (page.logos ?? []).flatMap((logo) => {
   if (!logo.asset) return [];
+  const aspectRatio = logoAspectRatio(logo);
   return [
     {
+      // urlFor aplica crop/hotspot del Studio → proporción del logo real.
       src: urlFor(logo).width(480).auto("format").quality(90).url(),
-      alt: logo.alt || "",
+      alt: (logo.alt || "").trim(),
       href: logo.href || undefined,
+      aspectRatio,
     },
   ];
 });
@@ -85,41 +103,56 @@ const clientLogos = logos.length > 0 ? logos : staticClientLogos;
 type TextBlock = NonNullable<NonNullable<UsPage["sections"]>[number]["text"]>[number];
 type Segment = { kind: "text"; blocks: TextBlock[] } | { kind: "logos" };
 
-const LOGOS_MARKER = /^\[\s*logos\s*\]$/i;
+const LOGOS_MARKER = /\[\s*logos\s*\]/i;
 
 function blockText(block: TextBlock) {
   if (block._type !== "block" || !Array.isArray(block.children)) return "";
   return block.children.map((child) => ("text" in child ? child.text : "")).join("").trim();
 }
 
-// El contacto vive en /contact: un apartado con enlace de formulario ya no se muestra aquí.
-function hasFormLink(blocks: TextBlock[]) {
-  return blocks.some(
-    (block) =>
-      block._type === "block" &&
-      Array.isArray(block.markDefs) &&
-      block.markDefs.some((def) => def._type === "form"),
+function blockHasForm(block: TextBlock) {
+  return (
+    block._type === "block" &&
+    Array.isArray(block.markDefs) &&
+    block.markDefs.some((def) => def._type === "form")
   );
 }
 
-// Parte el texto en tramos; el bloque "[LOGOS]" se sustituye por la rejilla de logos.
+function containsLogosMarker(blocks: TextBlock[]) {
+  return blocks.some((block) => LOGOS_MARKER.test(blockText(block)));
+}
+
+// Parte el texto en tramos; "[LOGOS]" (solo o mezclado) → rejilla. El CTA de formulario no se pinta aquí.
 function segments(blocks: TextBlock[]): Segment[] {
   const result: Segment[] = [];
   let current: TextBlock[] = [];
+  const flush = () => {
+    if (!current.length) return;
+    result.push({ kind: "text", blocks: current });
+    current = [];
+  };
+
   for (const block of blocks) {
-    if (LOGOS_MARKER.test(blockText(block))) {
-      if (current.length) result.push({ kind: "text", blocks: current });
+    const text = blockText(block);
+    if (LOGOS_MARKER.test(text)) {
+      flush();
       result.push({ kind: "logos" });
-      current = [];
-    } else {
-      current.push(block);
+      // El resto del bloque suele ser el CTA con mark "form" → Contact; no lo mostramos en About.
+      continue;
     }
+    if (blockHasForm(block)) continue;
+    current.push(block);
   }
-  if (current.length) result.push({ kind: "text", blocks: current });
+  flush();
   return result;
 }
 
-const sections = (page.sections ?? []).filter((section) => !hasFormLink(section.text ?? []));
+// No tiramos un apartado entero solo por llevar form: si tiene [LOGOS], se queda (sin el CTA).
+const sections = (page.sections ?? []).filter((section) => {
+  const text = section.text ?? [];
+  if (containsLogosMarker(text)) return true;
+  return !text.some(blockHasForm);
+});
 ---
 
 <section class="us about">

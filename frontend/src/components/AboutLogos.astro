@@ -1,4 +1,8 @@
 ---
+/**
+ * Ideal: Lateral delivers client logos as SVG or edge-cropped PNG (no transparent padding).
+ * Area-based width keeps wordmarks and marks visually balanced despite different aspect ratios.
+ */
 import { placeholderLogoCount, type ClientLogo } from "../utils/logos";
 
 interface Props {
@@ -8,24 +12,65 @@ interface Props {
 
 const { logos, sanity } = Astro.props;
 const placeholders = Array.from({ length: placeholderLogoCount });
+
+/** Reference area (px² scale). Raise/lower to resize all logos together. */
+const AREA = 58;
+
+function sizeFor(logo: ClientLogo) {
+  const aspectRatio =
+    logo.aspectRatio && logo.aspectRatio > 0
+      ? logo.aspectRatio
+      : logo.width && logo.height
+        ? logo.width / logo.height
+        : 1;
+  const w = Math.round(AREA * Math.sqrt(aspectRatio));
+  const h = Math.max(1, Math.round(w / aspectRatio));
+  return { w, h };
+}
+
+function indexLabel(index: number) {
+  return String(index + 1).padStart(2, "0");
+}
 ---
 
 <ul class="about-logos" aria-label="Clients" data-sanity={sanity}>
   {
     logos.length > 0
-      ? logos.map((logo) => (
-          <li class="about-logos__item">
-            {logo.href ? (
-              <a href={logo.href} target="_blank" rel="noopener noreferrer" aria-label={logo.alt}>
-                <img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" />
-              </a>
-            ) : (
-              <img src={logo.src} alt={logo.alt} width={logo.width} height={logo.height} loading="lazy" />
-            )}
-          </li>
-        ))
-      : placeholders.map(() => (
-          <li class="about-logos__item about-logos__item--placeholder" aria-hidden="true">
+      ? logos.map((logo, index) => {
+          const alt = logo.alt.trim() || "Client";
+          const { w, h } = sizeFor(logo);
+          return (
+            <li class="about-logos__item" data-n={indexLabel(index)}>
+              {logo.href ? (
+                <a href={logo.href} target="_blank" rel="noopener noreferrer" aria-label={alt}>
+                  <img
+                    src={logo.src}
+                    alt={alt}
+                    width={w}
+                    height={h}
+                    loading="lazy"
+                    style={`width:${w}px`}
+                  />
+                </a>
+              ) : (
+                <img
+                  src={logo.src}
+                  alt={alt}
+                  width={w}
+                  height={h}
+                  loading="lazy"
+                  style={`width:${w}px`}
+                />
+              )}
+            </li>
+          );
+        })
+      : placeholders.map((_, index) => (
+          <li
+            class="about-logos__item about-logos__item--placeholder"
+            data-n={indexLabel(index)}
+            aria-hidden="true"
+          >
             <span></span>
           </li>
         ))

@@ -25,6 +25,7 @@ const imageProjection = `{
   ...,
   "width": asset->metadata.dimensions.width,
   "height": asset->metadata.dimensions.height,
+  "aspectRatio": asset->metadata.dimensions.aspectRatio,
   "lqip": asset->metadata.lqip,
 }`;
 
@@ -248,6 +249,8 @@ export interface SanityImage {
   width: number;
   /** Original image height in pixels, from asset metadata */
   height: number;
+  /** width/height from asset metadata (before crop) */
+  aspectRatio?: number;
   /** Low-quality image placeholder (base64 data URL) */
   lqip?: string;
 }

@@ -12,13 +12,24 @@
   const LINES_START = 300;
   const LINES_END = 1500;
   const LINE_STAGGER = 35;
-  const ORBIT_START = 1600;
+  /** La órbita arranca durante la entrada (no después): si no, al acabar se “estiran” las líneas. */
+  const ORBIT_START = 700;
+  /** Ramp del radio 0→1 solapado con líneas/imágenes (~ listo al terminar la entrada). */
+  const ORBIT_RAMP_MS = 900;
+  /** Recoger / crecer líneas al cambiar de servicio. */
+  const SWAP_GATHER_MS = 480;
+  const SWAP_GROW_MS = 480;
+  /** Desfase entre líneas en el swap (no todas a la vez). */
+  const SWAP_LINE_STAGGER = 36;
 
-  const DRIFT_SPEED = 0.35;
-  const DRIFT_IDLE = 0.08;
+  /** rad/s — con un poco de brio, sin volver al temblor. */
+  const DRIFT_SPEED = 0.28;
+  const DRIFT_IDLE = 0.1;
   const STILL_AFTER_MS = 180;
-  /** Radio de órbita local (fracción del tamaño / offset de reposo). */
-  const ORBIT_SPREAD = 0.12;
+  /** Radio de órbita local (fracción del offset al centroide). */
+  const ORBIT_SPREAD = 0.22;
+  /** Radio mínimo en px para que la órbita no se vea como temblor. */
+  const ORBIT_MIN_PX = 14;
   const PROX_RADIUS = 320;
   const PROX_LERP = 0.14;
   const PROX_GROW = 0.32;
@@ -35,6 +46,9 @@
     oy: number;
     curX: number;
     curY: number;
+    /** Tamaño en reposo (px) para clampear dentro de la escena. */
+    w: number;
+    h: number;
     lag: number;
     phase: number;
     spin: number;
@@ -68,6 +82,11 @@
       let t0: number | null = null;
       let entered = false;
       let placedKey = "";
+      /** 0 = líneas en el nodo; 1 = longitud completa. */
+      let lineMul = 1;
+      let swapMode: null | "gather" | "grow" = null;
+      let swapT0 = 0;
+      let swapDone: (() => void) | undefined;
       const reduced = prefersReducedMotion();
       const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
       const menu = document.querySelector(".menu");
@@ -127,13 +146,29 @@
         if (ready) placedKey = key;
       };
 
-      const writeItem = (item: Item, scale: number, opacity: number) => {
+      /** Mantiene el centro del ítem dentro de la escena (con margen y escala). */
+      const clampInScene = (x: number, y: number, item: Item, scale = 1) => {
         const sceneRect = scene.getBoundingClientRect();
-        const localX = item.curX - sceneRect.left;
-        const localY = item.curY - sceneRect.top;
+        const halfW = (item.w * scale) / 2;
+        const halfH = (item.h * scale) / 2;
+        const minX = sceneRect.left + SCREEN_MARGIN + halfW;
+        const maxX = sceneRect.left + rightEdge() - halfW;
+        const minY = sceneRect.top + SCREEN_MARGIN + halfH;
+        const maxY = sceneRect.top + scene.clientHeight - SCREEN_MARGIN - halfH;
+        return {
+          x: clamp(x, minX, Math.max(minX, maxX)),
+          y: clamp(y, minY, Math.max(minY, maxY)),
+        };
+      };
+
+      const writeItem = (item: Item, scale: number, opacity: number) => {
+        const clamped = clampInScene(item.curX, item.curY, item, scale);
+        item.curX = clamped.x;
+        item.curY = clamped.y;
+        const sceneRect = scene.getBoundingClientRect();
         // Posición absoluta en la escena (centrada).
-        item.el.style.left = `${localX}px`;
-        item.el.style.top = `${localY}px`;
+        item.el.style.left = `${item.curX - sceneRect.left}px`;
+        item.el.style.top = `${item.curY - sceneRect.top}px`;
         item.el.style.transform = `translate(-50%, -50%) scale(${scale})`;
         item.el.style.opacity = String(opacity);
         item.drawn = scale;
@@ -168,8 +203,13 @@
 
         items.forEach((item) => {
           const rect = item.el.getBoundingClientRect();
+          item.w = rect.width || item.el.offsetWidth;
+          item.h = rect.height || item.el.offsetHeight;
           item.restX = rect.left + rect.width / 2;
           item.restY = rect.top + rect.height / 2;
+          const clamped = clampInScene(item.restX, item.restY, item, 1);
+          item.restX = clamped.x;
+          item.restY = clamped.y;
           item.curX = item.restX;
           item.curY = item.restY;
         });
@@ -179,10 +219,12 @@
         items.forEach((item) => {
           item.ox = (item.restX - cx) * ORBIT_SPREAD;
           item.oy = (item.restY - cy) * ORBIT_SPREAD;
-          // Fallback si están muy juntos: órbita mínima en px.
-          if (Math.hypot(item.ox, item.oy) < 6) {
-            item.ox = 10 + (item.order % 3) * 4;
-            item.oy = 8 + (item.order % 4) * 3;
+          // Si el radio queda demasiado corto, fuerza un mínimo estable (misma fase, sin jitter).
+          const r = Math.hypot(item.ox, item.oy);
+          if (r < ORBIT_MIN_PX) {
+            const ang = item.phase || (item.order / Math.max(1, items.length)) * Math.PI * 2;
+            item.ox = Math.cos(ang) * ORBIT_MIN_PX;
+            item.oy = Math.sin(ang) * ORBIT_MIN_PX;
           }
         });
 
@@ -197,7 +239,7 @@
           });
       };
 
-      const rebuild = (opts?: { skipEntrance?: boolean }) => {
+      const rebuild = (opts?: { skipEntrance?: boolean; growLines?: boolean }) => {
         const lis = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
         svg.replaceChildren();
         items = lis.map((el, index) => {
@@ -214,9 +256,13 @@
             oy: 0,
             curX: 0,
             curY: 0,
-            lag: 0.04 + (index % 5) * 0.01 + (index % 3) * 0.02,
+            w: 0,
+            h: 0,
+            // Lag bajo y uniforme → sigue la órbita sin "perseguir" y temblar.
+            lag: 0.12 + (index % 3) * 0.02,
             phase: (index / n) * Math.PI * 2,
-            spin: 0.65 + (index % 4) * 0.22,
+            // Misma velocidad angular: la formación gira junta (solo fase distinta).
+            spin: 1,
             prox: 0,
             drawn: 1,
             order: index,
@@ -226,21 +272,52 @@
         measure({ hide: !opts?.skipEntrance && !reduced });
         if (opts?.skipEntrance || reduced) {
           entered = true;
-          t0 = performance.now() - ORBIT_START;
+          // Órbita a pleno desde el primer frame del refresh (sin ramp que desplace al acabar el reveal).
+          t0 = performance.now() - ORBIT_START - ORBIT_RAMP_MS;
           setNode(1, 1);
-          items.forEach((item) => {
-            writeItem(item, 1, 1);
-            renderLine(item, 1);
-          });
+          if (opts?.growLines && !reduced) {
+            lineMul = 0;
+            swapMode = "grow";
+            swapT0 = performance.now();
+            items.forEach((item) => {
+              // Posición ya; opacity la anima ServicesPage (no forzar 0 inline que luego salte).
+              const sceneRect = scene.getBoundingClientRect();
+              item.el.style.left = `${item.curX - sceneRect.left}px`;
+              item.el.style.top = `${item.curY - sceneRect.top}px`;
+              item.el.style.transform = "translate(-50%, -50%)";
+              item.drawn = 1;
+              renderLine(item, 0);
+            });
+          } else {
+            lineMul = 1;
+            swapMode = null;
+            items.forEach((item) => {
+              writeItem(item, 1, 1);
+              renderLine(item, 1);
+            });
+          }
         } else {
           entered = false;
           t0 = null;
+          lineMul = 1;
+          swapMode = null;
           setNode(0, 0.8);
         }
       };
 
       rebuild();
-      scene.addEventListener("constellation:refresh", () => rebuild({ skipEntrance: true }));
+      scene.addEventListener("constellation:gather", ((event: CustomEvent<{ done?: () => void }>) => {
+        if (reduced || items.length === 0) {
+          event.detail?.done?.();
+          return;
+        }
+        swapDone = event.detail?.done;
+        swapMode = "gather";
+        swapT0 = performance.now();
+      }) as EventListener);
+      scene.addEventListener("constellation:refresh", () =>
+        rebuild({ skipEntrance: true, growLines: true }),
+      );
 
       if (reduced) {
         window.addEventListener("resize", () => {
@@ -276,16 +353,47 @@
         const t = time - t0;
         const frames = Math.max(0.01, dt * 60);
 
+        const nItems = items.length;
+        const swapStagger =
+          nItems > 1 ? Math.min(SWAP_LINE_STAGGER, 220 / (nItems - 1)) : 0;
+        const swapSpan =
+          (swapMode === "gather" ? SWAP_GATHER_MS : SWAP_GROW_MS) +
+          Math.max(0, nItems - 1) * swapStagger;
+
+        // Swap: líneas se recogen / crecen con stagger (no todas a la vez).
+        if (swapMode === "gather" || swapMode === "grow") {
+          if (time - swapT0 >= swapSpan) {
+            lineMul = swapMode === "gather" ? 0 : 1;
+            const finished = swapMode;
+            swapMode = null;
+            if (finished === "gather") {
+              const done = swapDone;
+              swapDone = undefined;
+              done?.();
+            }
+          }
+        }
+
+        const itemSwapMul = (order: number) => {
+          if (swapMode !== "gather" && swapMode !== "grow") return lineMul;
+          const local = time - swapT0 - order * swapStagger;
+          const p = easeOutExpo(clamp(local / (swapMode === "gather" ? SWAP_GATHER_MS : SWAP_GROW_MS), 0, 1));
+          return swapMode === "gather" ? 1 - p : p;
+        };
+
         // Entrada: círculo → líneas → imágenes (como intro).
         const logoP = easeOutExpo(clamp(t / LOGO_END, 0, 1));
         setNode(logoP, lerp(0.8, 1, logoP));
 
         const duration = lineDuration(items.length);
         const appears: number[] = [];
+        const swapping = swapMode === "gather" || swapMode === "grow";
 
         // Órbita local (no follow): gira alrededor del punto de reposo.
+        let orbitAmp = 0;
         if (t >= ORBIT_START) {
           entered = true;
+          orbitAmp = easeOutExpo(clamp((t - ORBIT_START) / ORBIT_RAMP_MS, 0, 1));
           const moved =
             pointerX !== null &&
             pointerY !== null &&
@@ -309,44 +417,62 @@
 
         items.forEach((item, index) => {
           const local = t - LINES_START - item.order * LINE_STAGGER;
-          const lineP = easeOutExpo(clamp(local / duration, 0, 1));
-          const appear = clamp((lineP - 0.9) / 0.1, 0, 1);
+          const mul = itemSwapMul(item.order);
+          const lineP = easeOutExpo(clamp(local / duration, 0, 1)) * mul;
+          const appear = swapping ? 1 : clamp((lineP / Math.max(mul, 0.001) - 0.9) / 0.1, 0, 1);
           appears[index] = appear;
 
           let targetX = item.restX;
           let targetY = item.restY;
-          if (entered) {
+          if (entered && orbitAmp > 0) {
             const ang = drift * item.spin + item.phase;
             const cos = Math.cos(ang);
             const sin = Math.sin(ang);
-            targetX = item.restX + (item.ox * cos - item.oy * sin);
-            targetY = item.restY + (item.ox * sin + item.oy * cos);
+            targetX = item.restX + (item.ox * cos - item.oy * sin) * orbitAmp;
+            targetY = item.restY + (item.ox * sin + item.oy * cos) * orbitAmp;
           }
+          const capped = clampInScene(targetX, targetY, item, 1 + PROX_GROW);
+          targetX = capped.x;
+          targetY = capped.y;
           const settleLag =
             entered && stillMs > STILL_AFTER_MS ? Math.min(0.2, item.lag * 1.5) : item.lag;
           const k = 1 - Math.pow(1 - settleLag, frames);
           item.curX = lerp(item.curX, targetX, k);
           item.curY = lerp(item.curY, targetY, k);
 
-          const pop = lerp(0.85, 1, appear);
-          writeItem(item, pop, appear);
+          // Durante el swap de servicio, ServicesPage anima opacity/translate.
+          if (!swapping) {
+            const pop = lerp(0.85, 1, appear);
+            writeItem(item, pop, appear);
+          } else {
+            // Solo actualiza posición para que las líneas apunten bien; no toca opacity.
+            const held = clampInScene(item.curX, item.curY, item, 1);
+            item.curX = held.x;
+            item.curY = held.y;
+            const sceneRect = scene.getBoundingClientRect();
+            item.el.style.left = `${item.curX - sceneRect.left}px`;
+            item.el.style.top = `${item.curY - sceneRect.top}px`;
+            item.drawn = 1;
+          }
           renderLine(item, lineP);
         });
 
         // Grow por proximidad al ratón (sin seguirlo).
-        const proxK = 1 - Math.pow(1 - PROX_LERP, frames);
-        items.forEach((item, index) => {
-          let targetProx = 0;
-          if (finePointer && pointerX !== null && pointerY !== null && appears[index] > 0.4) {
-            const dist = Math.hypot(pointerX - item.curX, pointerY - item.curY);
-            const raw = clamp(1 - dist / PROX_RADIUS, 0, 1);
-            targetProx = raw * raw * (3 - 2 * raw);
-          }
-          item.prox = lerp(item.prox, targetProx, proxK);
-          const scale = item.drawn * (1 + PROX_GROW * item.prox);
-          writeItem(item, scale, appears[index]);
-          item.el.style.zIndex = String(Math.round(3 + item.prox * 40 + index));
-        });
+        if (!swapping) {
+          const proxK = 1 - Math.pow(1 - PROX_LERP, frames);
+          items.forEach((item, index) => {
+            let targetProx = 0;
+            if (finePointer && pointerX !== null && pointerY !== null && appears[index] > 0.4) {
+              const dist = Math.hypot(pointerX - item.curX, pointerY - item.curY);
+              const raw = clamp(1 - dist / PROX_RADIUS, 0, 1);
+              targetProx = raw * raw * (3 - 2 * raw);
+            }
+            item.prox = lerp(item.prox, targetProx, proxK);
+            const scale = item.drawn * (1 + PROX_GROW * item.prox);
+            writeItem(item, scale, appears[index]);
+            item.el.style.zIndex = String(Math.round(3 + item.prox * 40 + index));
+          });
+        }
       });
     });
   }

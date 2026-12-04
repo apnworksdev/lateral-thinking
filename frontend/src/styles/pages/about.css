@@ -189,64 +189,89 @@
   text-decoration: none;
 }
 
-/* About: client logos. Greyscale by default, colour on hover/focus. */
+/* About: client logos — rejilla con líneas finas; tamaño por área; tono único. */
 .about-logos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px 24px;
+  gap: 0;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid currentColor;
+  border-left: 1px solid currentColor;
 }
 
 .about-logos__item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  display: grid;
+  place-items: center;
   aspect-ratio: 3 / 2;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  box-sizing: border-box;
+}
+
+.about-logos__item::after {
+  content: attr(data-n);
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: currentColor;
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .about-logos__item a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 100%;
   height: 100%;
 }
 
 .about-logos__item img {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
   height: auto;
+  max-width: 70%;
   object-fit: contain;
-  filter: grayscale(1);
-  opacity: 0.65;
-  transition:
-    filter 0.3s ease,
-    opacity 0.3s ease;
+  /* PNG con transparencia → negro uniforme. Si hubiera fondos blancos, usar:
+     filter: grayscale(1) contrast(1.4) brightness(0.2); mix-blend-mode: multiply; */
+  filter: brightness(0);
+  transition: filter 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.about-logos__item:hover img,
-.about-logos__item:focus-within img {
-  filter: grayscale(0);
-  opacity: 1;
-}
-
-/* No logos yet: grey tiles that keep the grid's rhythm. */
 .about-logos__item--placeholder span {
   display: block;
-  width: 70%;
-  height: 50%;
-  background: #e5e5e5;
-  border: 1px solid #c9cac9;
+  width: 42%;
+  height: 22px;
+  background: currentColor;
+  opacity: 0.12;
   box-sizing: border-box;
+}
+
+@media (hover: hover) {
+  .about-logos__item {
+    transition: background-color 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .about-logos__item:hover,
+  .about-logos__item:focus-within {
+    background-color: #e8e8e8;
+  }
+
+  .about-logos__item:hover img,
+  .about-logos__item:focus-within img {
+    filter: none;
+  }
 }
 
 @media (max-width: 1023px) {
   .about-logos {
-    gap: 24px 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

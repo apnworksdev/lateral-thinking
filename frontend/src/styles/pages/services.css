@@ -73,15 +73,33 @@
   text-decoration: none;
 }
 
-/* Corchetes solo al hover/foco, como el menú. */
-.services__toggle .menu__bracket {
-  color: inherit;
+/* Ambos textos en stack → el ancho fijo es el del más largo (SEE MORE); CLOSE centrado. */
+.services__toggle-label {
+  display: inline-grid;
+  justify-items: center;
 }
 
-.services__toggle:hover .menu__bracket,
-.services__toggle:focus-visible .menu__bracket {
+.services__toggle-text {
+  grid-area: 1 / 1;
+}
+
+.services__toggle-text[data-open="true"] {
+  visibility: hidden;
+}
+
+.services__toggle[aria-expanded="true"] .services__toggle-text[data-open="false"] {
+  visibility: hidden;
+}
+
+.services__toggle[aria-expanded="true"] .services__toggle-text[data-open="true"] {
+  visibility: visible;
+}
+
+/* Corchetes siempre visibles en SEE MORE / CLOSE. */
+.services__toggle .menu__bracket {
   opacity: 1;
   transform: translateX(0);
+  color: inherit;
 }
 
 /* Closed by default; height animates 0fr <-> 1fr. `visibility` keeps closed links out of the tab order. */

@@ -3,8 +3,8 @@ import {defineArrayMember, defineField, defineType} from 'sanity'
 
 /**
  * Services singleton. A default gallery, one main text, then categories with
- * services (each service can carry its own constellation images). Legacy
- * title-and-text "sections" are still readable. The document id is fixed to "servicesPage" in the Studio structure.
+ * services (each service can carry its own constellation images). The document
+ * id is fixed to "servicesPage" in the Studio structure.
  */
 
 const textWithLinks = defineArrayMember({
@@ -155,41 +155,6 @@ export default defineType({
             prepare({title, services}) {
               const count = Array.isArray(services) ? services.length : 0
               return {title: title || 'Categoría', subtitle: `${count} servicios`}
-            },
-          },
-        }),
-      ],
-    }),
-    defineField({
-      name: 'sections',
-      title: 'Apartados (antiguo)',
-      description: 'Formato anterior. Usa "Categorías"; esto solo se muestra si no hay categorías.',
-      hidden: ({document}) => !Array.isArray(document?.sections) || document.sections.length === 0,
-      type: 'array',
-      of: [
-        defineArrayMember({
-          type: 'object',
-          name: 'serviceSection',
-          title: 'Apartado',
-          fields: [
-            defineField({
-              name: 'title',
-              title: 'Título',
-              type: 'string',
-              validation: (rule) => rule.required(),
-            }),
-            defineField({
-              name: 'text',
-              title: 'Texto',
-              type: 'array',
-              of: [textWithLinks],
-              validation: (rule) => rule.required(),
-            }),
-          ],
-          preview: {
-            select: {title: 'title'},
-            prepare({title}) {
-              return {title: title || 'Apartado'}
             },
           },
         }),
