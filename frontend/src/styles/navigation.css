@@ -100,29 +100,35 @@
   }
 }
 
-.menu__list a.is-teasing {
+.menu__list a.is-teasing,
+.menu__list a.is-teasing .menu__bracket {
+  /* Misma animación en texto y corchetes (estos no heredan el color animado del <a>). */
   animation: menu-services-tease calc(var(--d-slow) * 2) var(--ease-inout) infinite;
 }
 
 .menu__list a.is-teasing .menu__bracket {
   opacity: 1;
   transform: translateX(0);
-  color: inherit;
+  /* Sin transition de color: si no, pelea con el keyframe. */
+  transition:
+    opacity var(--d-fast) var(--ease-soft),
+    transform var(--d-fast) var(--ease-soft);
 }
 
 /* Hover: se detiene el parpadeo. */
-.menu__list a.is-teasing:hover {
+.menu__list a.is-teasing:hover,
+.menu__list a.is-teasing:hover .menu__bracket {
   animation: none;
 }
 
 .menu__list a.is-teasing:hover .menu__bracket {
   opacity: 1;
   transform: translateX(0);
-  color: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu__list a.is-teasing {
+  .menu__list a.is-teasing,
+  .menu__list a.is-teasing .menu__bracket {
     animation: none;
   }
 
