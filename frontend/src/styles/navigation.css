@@ -89,34 +89,45 @@
   transform: translateX(0);
 }
 
-/* Tease de Services en la home: los corchetes parpadean a saltos (steps), sin fades. */
-@keyframes menu-bracket-tease {
+/* Tease de Services en la home: todo el enlace parpadea blanco ↔ muted. */
+@keyframes menu-services-tease {
   0%,
   49.99% {
-    opacity: 1;
-    transform: translateX(0);
+    color: #fff;
   }
   50%,
   100% {
-    opacity: 0;
-    transform: translateX(0);
+    color: var(--menu-muted);
   }
 }
 
-.menu__list a.is-teasing .menu__bracket {
-  animation: menu-bracket-tease calc(var(--d-slow) * 1.2) steps(1, end) infinite;
+.menu__list a.is-teasing {
+  animation: menu-services-tease calc(var(--d-slow) * 1.2) steps(1, end) infinite;
 }
 
-/* Hover: el parpadeo se detiene y los corchetes quedan fijos. */
-.menu__list a.is-teasing:hover .menu__bracket {
-  animation: none;
+.menu__list a.is-teasing .menu__bracket {
   opacity: 1;
   transform: translateX(0);
+  color: inherit;
+}
+
+/* Hover: se detiene el parpadeo. */
+.menu__list a.is-teasing:hover {
+  animation: none;
+}
+
+.menu__list a.is-teasing:hover .menu__bracket {
+  opacity: 1;
+  transform: translateX(0);
+  color: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu__list a.is-teasing .menu__bracket {
+  .menu__list a.is-teasing {
     animation: none;
+  }
+
+  .menu__list a.is-teasing .menu__bracket {
     opacity: 0;
   }
 }
