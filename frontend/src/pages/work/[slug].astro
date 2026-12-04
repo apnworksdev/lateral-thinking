@@ -176,6 +176,13 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
             class="project__next-title neu-haas-display neu-haas-display--lg"
             data-vt={projectTransitionName(nav.next.slug)}
           >{nav.next.client && <><span class="work__bracket">[</span>{nav.next.client}<span class="work__bracket">]</span>{" "}</>}{nav.next.title}</span>
+          {
+            nav.next.description && nav.next.description.length > 0 && (
+              <div class="project__copy project__next-copy neu-haas-display font-neu-haas-size-xss">
+                <PortableText value={nav.next.description} components={components} />
+              </div>
+            )
+          }
         </a>
       )
     }
