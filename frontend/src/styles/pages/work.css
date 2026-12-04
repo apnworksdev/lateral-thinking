@@ -660,10 +660,6 @@ html.project-viewer-open body {
   color: #000;
 }
 
-.project__chrome-count {
-  font-variant-numeric: tabular-nums;
-}
-
 .project__next {
   display: grid;
   grid-template-columns: 2fr 1fr;

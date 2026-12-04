@@ -37,7 +37,6 @@ const vtName = projectTransitionName(project.slug);
 
 // Prev/next con el mismo orden que la lista de /work (loop al primero/último).
 const nav = await getProjectNav(slug!);
-const pad = (value: number) => String(value).padStart(2, "0");
 const projectHref = (item?: { slug?: string }) => (item?.slug ? `/work/${item.slug}` : undefined);
 const prevHref = projectHref(nav.prev);
 const nextHref = projectHref(nav.next);
@@ -83,11 +82,6 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     data-next={nextHref}
   >
     <a href="/work" data-work-back>← All work</a>
-    {
-      nav.index >= 0 && (
-        <span class="project__chrome-count">{pad(nav.index + 1)} / {pad(nav.total)}</span>
-      )
-    }
     {nextHref && <a href={nextHref} data-project-next>Next →</a>}
   </nav>
   <article class="project">
