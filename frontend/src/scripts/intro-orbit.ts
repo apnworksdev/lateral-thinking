@@ -1,6 +1,5 @@
 import {
   clamp,
-  easeInOutCubic,
   easeOutExpo,
   lerp,
   prefersReducedMotion,
@@ -9,7 +8,8 @@ import {
 
 /** Mínimo de entrada (ms) antes de permitir salir con clic. Sin auto-corte. */
 export const INTRO_READY_MS = 2000;
-const EXIT_DURATION = 900;
+/** Fade corto al salir — sin gather / FLIP / clip-path. */
+const EXIT_DURATION = 280;
 
 const LOGO_END = 500;
 const LINES_START = 300;
@@ -242,69 +242,6 @@ export function initIntro(intro: HTMLElement) {
     item.drawn = scale;
   };
 
-  let exitStart = 0;
-  let exitFrom: Array<{ x: number; y: number; scale: number; opacity: number }> = [];
-  let flip: { tx: number; ty: number; scale: number } | null = null;
-
-  const startExit = (time: number) => {
-    if (state === "exit") return;
-    state = "exit";
-    exitStart = time;
-    markSeen();
-    exitFrom = items.map((item) => ({
-      x: item.curX,
-      y: item.curY,
-      scale: item.drawn,
-      opacity: Number(item.el.style.opacity) || 0,
-    }));
-
-    const nodeRect = node.getBoundingClientRect();
-    const cx = nodeRect.left + nodeRect.width / 2;
-    const cy = nodeRect.top + nodeRect.height / 2;
-
-    const target = document.querySelector<HTMLElement>("[data-home-logo]");
-    if (target) {
-      const rect = target.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        flip = {
-          tx: rect.left + rect.width / 2 - cx,
-          ty: rect.top + rect.height / 2 - cy,
-          scale: clamp(rect.width / nodeRect.width, 0.05, 4),
-        };
-      }
-    }
-
-    const home = document.querySelector<HTMLElement>(".home");
-    if (home) {
-      const r = Math.hypot(Math.max(cx, window.innerWidth - cx), Math.max(cy, window.innerHeight - cy));
-      home.style.transition = "";
-      home.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
-      void home.offsetWidth;
-      home.style.transition = `clip-path ${EXIT_DURATION}ms var(--ease-inout)`;
-      home.style.clipPath = `circle(${r}px at ${cx}px ${cy}px)`;
-      intro.classList.add("is-revealing");
-    }
-    intro.classList.add("is-leaving");
-  };
-
-  const exitFrame = (time: number) => {
-    const t = clamp((time - exitStart) / EXIT_DURATION, 0, 1);
-    const e = easeInOutCubic(t);
-    items.forEach((item, index) => {
-      const from = exitFrom[index];
-      item.curX = lerp(from.x, nodeVX, e);
-      item.curY = lerp(from.y, nodeVY, e);
-      writeItem(item, from.scale * (1 - e), from.opacity * (1 - e));
-      renderLine(item, 1, 1 - e);
-    });
-    if (flip) {
-      setNode(t > 0.85 ? 1 - (t - 0.85) / 0.15 : 1, lerp(1, flip.scale, e), flip.tx * e, flip.ty * e);
-    } else {
-      setNode(1 - clamp((t - 0.3) / 0.7, 0, 1), lerp(1, 0.9, e));
-    }
-    if (t >= 1) finish();
-  };
-
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerType === "touch") return;
     pointerX = event.clientX;
@@ -364,16 +301,12 @@ export function initIntro(intro: HTMLElement) {
     const unsubscribe = subscribeRaf((time, dt) => {
       if (done) return;
       if (t0 === null) t0 = time;
-      if (state === "exit") {
-        exitFrame(time);
-        return;
-      }
+      if (state === "exit") return;
 
       const t = time - t0;
       if (t >= INTRO_READY_MS) canExit = true;
       if (pendingSkip) {
-        startExit(time);
-        exitFrame(time);
+        plainExit();
         return;
       }
 

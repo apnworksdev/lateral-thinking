@@ -349,7 +349,6 @@ html:not(.intro-open) .intro {
 }
 
 .intro {
-  --d: 900ms;
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -358,17 +357,11 @@ html:not(.intro-open) .intro {
   touch-action: none;
 }
 
-/* Gather (JS) then fade; with `.home` the white veil drops and a circle reveals it. */
+/* Salida: solo fade corto (sin gather / FLIP / máscara circular). */
 .intro.is-leaving {
   opacity: 0;
   pointer-events: none;
-  transition: opacity calc(var(--d) * 0.6) var(--ease-inout) calc(var(--d) * 0.4);
-}
-
-.intro.is-leaving.is-revealing {
-  opacity: 1;
-  background: transparent;
-  transition: none;
+  transition: opacity 280ms var(--ease-inout);
 }
 
 .intro .us__node,
