@@ -613,28 +613,46 @@ html.project-viewer-open body {
 }
 
 
-/* 3.2 Navegación de ficha: chrome fijo discreto + bloque "next project". */
+/* 3.2 Navegación de ficha: misma franja que .work__filters + bloque "next project". */
 .project__chrome {
   position: fixed;
-  bottom: 24px;
-  left: 60px;
+  top: 0;
+  right: 70px;
   z-index: 3;
   display: flex;
-  align-items: baseline;
-  gap: 0.75em;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 30px;
+  height: 100dvh;
+  margin: 0;
+  padding: 38px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   color: var(--menu-muted, #8b8d8c);
-  white-space: nowrap;
+  transform: rotate(180deg);
   pointer-events: none;
 }
 
+.project__chrome::-webkit-scrollbar {
+  display: none;
+}
+
 .project__chrome > * {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  flex-shrink: 0;
   pointer-events: auto;
 }
 
 .project__chrome a {
-  color: inherit;
   text-decoration: none;
-  transition: color var(--d-fast) var(--ease-out);
+  transition: color var(--d-fast) var(--ease-soft);
 }
 
 .project__chrome a:hover,
@@ -701,9 +719,8 @@ html.project-viewer-open body {
 
 @media (max-width: 1023px) {
   .project__chrome {
-    bottom: 16px;
-    left: 38px;
-    gap: 0.6em;
+    right: 30px;
+    padding: 20px 0;
   }
 
   .project__next {
