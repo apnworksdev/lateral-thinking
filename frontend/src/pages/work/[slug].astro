@@ -233,18 +233,21 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     const nextTitle = document.querySelector<HTMLElement>(".project__next-title");
     const vt = nextTitle?.dataset.vt || projectVtName(slugFromWorkHref(href));
     if (nextTitle && vt) {
-      if (mobileProject()) {
-        nextTitle.style.boxSizing = "border-box";
-        nextTitle.style.width = "calc(100vw - 78px)";
-        nextTitle.style.maxWidth = "calc(100vw - 78px)";
-        nextTitle.style.paddingRight = "0";
-      }
+      // Congela el ancho antes de la VT para que no salte al sacar otras capas del flujo.
+      const width = nextTitle.getBoundingClientRect().width;
+      nextTitle.style.boxSizing = "border-box";
+      nextTitle.style.width = `${width}px`;
+      nextTitle.style.maxWidth = `${width}px`;
+      if (mobileProject()) nextTitle.style.paddingRight = "0";
       nextTitle.style.viewTransitionName = vt;
     }
 
-    // Capa propia: fade de opacidad, sin el clip/movimiento de main.
+    // Imagen ya en opacity 0 (is-departing): sin VT propia (si no, reflow y el título salta a la izquierda).
     const nextImage = document.querySelector<HTMLElement>(".project__next-image");
-    if (nextImage) nextImage.style.viewTransitionName = "project-next-image";
+    if (nextImage) {
+      nextImage.style.opacity = "0";
+      nextImage.style.visibility = "hidden";
+    }
 
     await navigate(href);
   }
