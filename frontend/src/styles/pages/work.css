@@ -730,11 +730,6 @@ html.project-viewer-open body {
   transition: opacity var(--d-base) var(--ease-out);
 }
 
-.project__next:hover .project__next-title,
-.project__next:focus-visible .project__next-title {
-  color: #000;
-}
-
 .project__next:hover .project__next-image,
 .project__next:focus-visible .project__next-image {
   opacity: 1;
