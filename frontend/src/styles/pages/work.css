@@ -217,8 +217,7 @@
 .project.is-departing .project__intro,
 .project.is-departing .project__gallery,
 .project.is-departing .project__long,
-.project.is-departing .project__next-label,
-.project.is-departing .project__next-image {
+.project.is-departing .project__next-label {
   opacity: 0;
   transition: opacity 0.8s var(--ease-inout);
   pointer-events: none;
@@ -676,14 +675,10 @@ html.project-viewer-open body {
 }
 
 .project__next {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  grid-template-areas:
-    "label label"
-    "title image";
-  align-items: start;
-  column-gap: 10px;
-  row-gap: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
   box-sizing: border-box;
   width: 100%;
   padding: 100px 70px 100px 60px;
@@ -691,36 +686,16 @@ html.project-viewer-open body {
   text-decoration: none;
 }
 
-.project__next-label {
-  grid-area: label;
-}
-
 .project__next-title {
-  grid-area: title;
   min-width: 0;
+  max-width: 66.666%;
   overflow-wrap: break-word;
-  transition: color var(--d-base) var(--ease-out);
   /* Misma clase VT que lista ↔ ficha para que suba al h1 del siguiente. */
   view-transition-class: work-title;
 }
 
 .project__next-title .work__bracket {
   color: inherit;
-}
-
-.project__next-image {
-  grid-area: image;
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  opacity: 0.9;
-  transition: opacity var(--d-base) var(--ease-out);
-}
-
-.project__next:hover .project__next-image,
-.project__next:focus-visible .project__next-image {
-  opacity: 1;
 }
 
 @media (max-width: 1023px) {
@@ -730,12 +705,11 @@ html.project-viewer-open body {
   }
 
   .project__next {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "label"
-      "title"
-      "image";
     padding: 48px 40px 72px 38px;
+  }
+
+  .project__next-title {
+    max-width: 100%;
   }
 
   .project__next-title.neu-haas-display--lg {

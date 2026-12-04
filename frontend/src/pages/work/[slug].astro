@@ -41,9 +41,6 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const projectHref = (item?: { slug?: string }) => (item?.slug ? `/work/${item.slug}` : undefined);
 const prevHref = projectHref(nav.prev);
 const nextHref = projectHref(nav.next);
-const nextCover = nav.next?.cover?.image?.asset
-  ? urlFor(nav.next.cover.image).width(1000).auto("format").quality(75).url()
-  : undefined;
 
 type GalleryFile =
   | { key: string | undefined; source: "image"; alt: string; src: string; full: string }
@@ -179,9 +176,6 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
             class="project__next-title neu-haas-display neu-haas-display--lg"
             data-vt={projectTransitionName(nav.next.slug)}
           >{nav.next.client && <><span class="work__bracket">[</span>{nav.next.client}<span class="work__bracket">]</span>{" "}</>}{nav.next.title}</span>
-          {nextCover && (
-            <img class="project__next-image" src={nextCover} alt="" loading="lazy" decoding="async" />
-          )}
         </a>
       )
     }
@@ -237,13 +231,6 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
       nextTitle.style.maxWidth = `${width}px`;
       if (mobileProject()) nextTitle.style.paddingRight = "0";
       nextTitle.style.viewTransitionName = vt;
-    }
-
-    // Imagen ya en opacity 0 (is-departing): sin VT propia (si no, reflow y el título salta a la izquierda).
-    const nextImage = document.querySelector<HTMLElement>(".project__next-image");
-    if (nextImage) {
-      nextImage.style.opacity = "0";
-      nextImage.style.visibility = "hidden";
     }
 
     await navigate(href);
