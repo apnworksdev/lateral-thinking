@@ -19,8 +19,9 @@ const FOLLOW_START = 1600;
 
 /** Separación al seguir el ratón (1 = misma que en reposo). */
 const SPREAD = 0.85;
-/** Giro lento de la formación (rad/s); se atenúa si el ratón está quieto. */
+/** Giro al mover el ratón (rad/s); parado se queda un orbit suave. */
 const DRIFT_SPEED = 0.35;
+const DRIFT_IDLE = 0.08; // orbit residual con el ratón quieto
 const STILL_AFTER_MS = 180;
 /** Radio de influencia del ratón para el grow por zona (px). */
 const PROX_RADIUS = 320;
@@ -393,9 +394,10 @@ export function initIntro(intro: HTMLElement) {
           driftMul = lerp(driftMul, 1, 1 - Math.pow(0.85, frames));
         } else {
           stillMs += dt * 1000;
-          // Ratón parado: frena el drift y las fotos asientan en su sitio.
+          // Ratón parado: orbit suave (no congeladas), no el ritmo completo.
           const stillT = clamp((stillMs - STILL_AFTER_MS) / 400, 0, 1);
-          driftMul = lerp(driftMul, 1 - stillT, 1 - Math.pow(0.9, frames));
+          const idleMul = DRIFT_IDLE / DRIFT_SPEED;
+          driftMul = lerp(driftMul, lerp(1, idleMul, stillT), 1 - Math.pow(0.9, frames));
         }
         lastPointerX = pointerX;
         lastPointerY = pointerY;
@@ -421,8 +423,9 @@ export function initIntro(intro: HTMLElement) {
           targetX = clamp(pointerX + rx, SCREEN_MARGIN, maxX);
           targetY = clamp(pointerY + ry, SCREEN_MARGIN, maxY);
         }
-        // Parado: lag más alto para que asienten rápido y no "respiren".
-        const settleLag = follow && stillMs > STILL_AFTER_MS ? Math.min(0.28, item.lag * 2.2) : item.lag;
+        // Parado: un poco más de lag para seguir el orbit suave sin nerviosismo.
+        const settleLag =
+          follow && stillMs > STILL_AFTER_MS ? Math.min(0.2, item.lag * 1.5) : item.lag;
         const k = 1 - Math.pow(1 - settleLag, frames);
         item.curX = lerp(item.curX, targetX, k);
         item.curY = lerp(item.curY, targetY, k);
