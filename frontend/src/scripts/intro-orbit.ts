@@ -17,8 +17,8 @@ const LINES_END = 1500;
 const LINE_STAGGER = 35;
 const FOLLOW_START = 1600;
 
-/** Cuánto se conserva el offset relativo al seguir el ratón (1 = masa rígida). */
-const SPREAD = 0.45;
+/** Cuánto se conserva el offset relativo al seguir el ratón (1 = misma separación que en reposo). */
+const SPREAD = 0.85;
 const HOVER_LERP = 0.12;
 const HOVER_GROW = 0.25;
 const LINE_OPACITY = 0.5;
