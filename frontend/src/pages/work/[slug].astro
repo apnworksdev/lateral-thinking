@@ -177,7 +177,10 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
       nav.next && nextHref && (
         <a class="project__next" href={nextHref} aria-label={`Next project: ${nav.next.title ?? ""}`}>
           <span class="project__next-label bull-5-mono bull-5-mono--sm uppercase">Next project</span>
-          <span class="project__next-title neu-haas-display neu-haas-display--lg">
+          <span
+            class="project__next-title neu-haas-display neu-haas-display--lg"
+            data-vt={projectTransitionName(nav.next.slug)}
+          >
             {nav.next.client && (
               <>
                 <span class="work__bracket">[</span>
@@ -206,17 +209,48 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     sessionStorage.setItem(RETURN_KEY, "1");
   }
 
-  /** Prepara el push vertical entre fichas (next desde abajo / prev desde arriba). */
-  function prepareProjectPush(dir: "next" | "prev") {
-    document.documentElement.dataset.vtProject = dir;
-    // Sin nombre propio el título viaja dentro de main (si no, flota aparte del push).
+  function wait(ms: number) {
+    return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+  }
+
+  function projectVtName(slug?: string) {
+    if (!slug) return undefined;
+    return `project-${slug.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}`;
+  }
+
+  function slugFromWorkHref(href: string) {
+    const path = new URL(href, location.origin).pathname.replace(/\/$/, "");
+    return path.match(/^\/work\/([^/]+)$/)?.[1];
+  }
+
+  /** Misma idea que Work → ficha: el next-title sube, fundido blanco, contenido con opacidad. */
+  async function departToNext(href: string) {
+    if (document.documentElement.dataset.projectLeaving === "1") return;
+    document.documentElement.dataset.projectLeaving = "1";
+    document.documentElement.dataset.projectHold = "1";
+
+    document.querySelector(".project")?.classList.add("is-departing");
+
+    // Solo el next-title debe emparejar con el h1 destino.
     document.querySelectorAll<HTMLElement>(".project__title").forEach((title) => {
       title.style.viewTransitionName = "none";
     });
-  }
 
-  function clearProjectPush() {
-    delete document.documentElement.dataset.vtProject;
+    await wait(800);
+
+    const nextTitle = document.querySelector<HTMLElement>(".project__next-title");
+    const vt = nextTitle?.dataset.vt || projectVtName(slugFromWorkHref(href));
+    if (nextTitle && vt) {
+      if (mobileProject()) {
+        nextTitle.style.boxSizing = "border-box";
+        nextTitle.style.width = "calc(100vw - 78px)";
+        nextTitle.style.maxWidth = "calc(100vw - 78px)";
+        nextTitle.style.paddingRight = "0";
+      }
+      nextTitle.style.viewTransitionName = vt;
+    }
+
+    await navigate(href);
   }
 
   function sizeGallery() {
@@ -384,38 +418,53 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
         return;
       }
 
-      // Visor cerrado: ← / → saltan al proyecto anterior / siguiente (con loop).
+      // Visor cerrado: → sale como Work→ficha; ← navega al anterior.
       const href = direction > 0 ? chrome?.dataset.next : chrome?.dataset.prev;
       if (!href) return;
       event.preventDefault();
-      prepareProjectPush(direction > 0 ? "next" : "prev");
+      if (direction > 0) {
+        void departToNext(href);
+        return;
+      }
       void navigate(href);
     });
 
     document.addEventListener(
       "click",
       (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         const target = event.target;
         if (!(target instanceof Element)) return;
         if (target.closest("[data-work-back]")) markWorkReturn();
 
-        const nextLink = target.closest<HTMLAnchorElement>("[data-project-next], a.project__next");
-        if (nextLink?.href) {
-          prepareProjectPush("next");
-          return;
-        }
-        const prevLink = target.closest<HTMLAnchorElement>("[data-project-prev]");
-        if (prevLink?.href) prepareProjectPush("prev");
+        const nextLink = target.closest("[data-project-next], a.project__next");
+        if (!(nextLink instanceof HTMLAnchorElement) || !nextLink.href) return;
+        event.preventDefault();
+        event.stopPropagation();
+        void departToNext(nextLink.href);
       },
       true,
     );
 
-    // En el documento nuevo también hay que anular el VT del título o se anima aparte.
     document.addEventListener("astro:before-swap", (event) => {
-      if (!document.documentElement.dataset.vtProject) return;
-      event.newDocument.querySelectorAll<HTMLElement>(".project__title").forEach((title) => {
-        title.style.viewTransitionName = "none";
-      });
+      const next = (event as Event & { newDocument?: Document }).newDocument;
+      if (!next) return;
+
+      const projectTitle = next.querySelector<HTMLElement>(".project__title");
+      if (projectTitle?.dataset.vt) {
+        projectTitle.style.viewTransitionName = projectTitle.dataset.vt;
+        if (mobileProject()) {
+          projectTitle.style.boxSizing = "border-box";
+          projectTitle.style.width = "calc(100vw - 78px)";
+          projectTitle.style.maxWidth = "calc(100vw - 78px)";
+          projectTitle.style.paddingRight = "0";
+        }
+      }
+
+      if (document.documentElement.dataset.projectHold === "1") {
+        document.documentElement.dataset.projectHold = "";
+        next.querySelector(".project")?.classList.add("project--hold");
+      }
     });
 
     // Botón atrás del navegador desde una ficha → /work.
@@ -470,7 +519,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
   whenProject();
   bindViewer();
   document.addEventListener("astro:page-load", () => {
-    clearProjectPush();
+    delete document.documentElement.dataset.projectLeaving;
     whenProject();
     bindViewer();
     scheduleTitleSettle();

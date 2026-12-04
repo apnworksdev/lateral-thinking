@@ -197,14 +197,40 @@
 
 .project__intro,
 .project__gallery,
-.project__long {
+.project__long,
+.project__next {
   transition: opacity 0.7s var(--ease-inout);
 }
 
 .project--hold .project__intro,
 .project--hold .project__gallery,
-.project--hold .project__long {
+.project--hold .project__long,
+.project--hold .project__next {
   opacity: 0;
+}
+
+html:has(.project--hold) .project__chrome {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s var(--ease-inout);
+}
+
+/* Salida hacia el siguiente: el contenido se funde; el next-title se queda para la VT. */
+.project.is-departing .project__header,
+.project.is-departing .project__intro,
+.project.is-departing .project__gallery,
+.project.is-departing .project__long,
+.project.is-departing .project__next-label,
+.project.is-departing .project__next-image {
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-inout);
+  pointer-events: none;
+}
+
+html:has(.project.is-departing) .project__chrome {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s var(--ease-inout);
 }
 
 .project__intro {
@@ -645,6 +671,8 @@ html.project-viewer-open body {
   min-width: 0;
   overflow-wrap: break-word;
   transition: color var(--d-base) var(--ease-out);
+  /* Misma clase VT que lista ↔ ficha para que suba al h1 del siguiente. */
+  view-transition-class: work-title;
 }
 
 .project__next-title .work__bracket {
