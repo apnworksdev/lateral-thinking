@@ -81,8 +81,8 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     data-prev={prevHref}
     data-next={nextHref}
   >
-    <a href="/work" data-work-back>← All work</a>
-    {nextHref && <a href={nextHref} data-project-next>Next →</a>}
+    <a href="/work" data-work-back>All work</a>
+    {nextHref && <a href={nextHref} data-project-next>Next</a>}
   </nav>
   <article class="project">
     <header class="project__header">
