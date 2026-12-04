@@ -74,7 +74,8 @@ html:has(.home--landing) .banner {
   font-feature-settings: "kern" 1;
 }
 
-.home__headline span {
+/* Solo el span de contenido (no el overlay .home__type, que es absolute inset 0). */
+.home__headline > span {
   background-color: var(--color-grey-dark);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -90,9 +91,12 @@ html:has(.home--landing) .banner {
 .home__highlight .home__type {
   color: var(--color-white);
   -webkit-text-fill-color: var(--color-white);
+  background: none;
+  background-color: transparent;
 }
 
-.home__headline.is-typing .home__type span {
+/* El span clonado dentro del overlay no debe llevar el gris de bloque. */
+.home__headline.is-typing .home__type > span {
   background-color: transparent;
   color: inherit;
   -webkit-text-fill-color: inherit;
