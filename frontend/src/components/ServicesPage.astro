@@ -1,11 +1,12 @@
 ---
 import { PortableText } from "astro-portabletext";
+import type { PortableTextBlock } from "@portabletext/types";
 import { createDataAttribute } from "@sanity/visual-editing-csm";
 import Constellation from "./Constellation.astro";
 import TextLink from "./TextLink.astro";
 import UsParagraph from "./UsParagraph.astro";
 import { urlFor } from "../utils/image";
-import type { SanityImage, ServicesPage } from "../utils/sanity";
+import type { SanityImage, ServiceCategory, ServicesPage, UsSection } from "../utils/sanity";
 
 interface Props {
   page: ServicesPage;
@@ -91,16 +92,78 @@ const placeholders: SceneImage[] = Array.from({ length: PLACEHOLDER_COUNT }, (_,
 const pageImages = toScene(page.images);
 const defaultScene = pageImages.length > 0 ? pageImages : placeholders;
 
-const categories = (page.categories ?? []).map((category) => ({
+function plainFromBlocks(blocks?: PortableTextBlock[]) {
+  return (
+    blocks
+      ?.map((block) =>
+        block._type === "block" && Array.isArray(block.children)
+          ? block.children.map((child) => ("text" in child ? String(child.text) : "")).join("")
+          : "",
+      )
+      .filter(Boolean)
+      .join("\n\n")
+      .trim() ?? ""
+  );
+}
+
+function textToBlocks(text: string): PortableTextBlock[] {
+  return text
+    .split(/\n\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part, index) => ({
+      _type: "block",
+      _key: `legacy-${index}`,
+      style: "normal",
+      markDefs: [],
+      children: [{ _type: "span", _key: `s-${index}`, text: part, marks: [] }],
+    }));
+}
+
+/** Si Sanity aún no tiene `categories`, deriva la UI nueva desde los `sections` antiguos. */
+function categoriesFromLegacy(sections: UsSection[] | undefined): ServiceCategory[] {
+  return (sections ?? []).map((section, index) => {
+    const title = (section.title ?? "").replace(/^\[|\]$/g, "").trim();
+    const raw = (section.text ? plainFromBlocks(section.text) : "").replace(/\r/g, "");
+    // Servicios embebidos como "[Nombre]\nDescripción" dentro del texto legacy.
+    const chunks = raw.split(/(?=\[)/);
+    const intro: string[] = [];
+    const services: ServiceCategory["services"] = [];
+    for (const chunk of chunks) {
+      const match = chunk.match(/^\[([^\]]+)\]\s*([\s\S]*)$/);
+      if (match) {
+        services.push({
+          _key: `legacy-svc-${index}-${services.length}`,
+          name: match[1].trim(),
+          description: textToBlocks(match[2].trim()),
+          images: [],
+        });
+      } else if (chunk.trim()) {
+        intro.push(chunk.trim());
+      }
+    }
+    return {
+      _key: section._key || `legacy-cat-${index}`,
+      title,
+      description: intro.join("\n\n").trim(),
+      services,
+    };
+  });
+}
+
+const sourceCategories =
+  (page.categories?.length ?? 0) > 0 ? page.categories! : categoriesFromLegacy(page.sections);
+
+const categories = sourceCategories.map((category) => ({
   ...category,
   services: (category.services ?? []).map((service) => {
     const own = toScene(service.images);
     return { ...service, scene: own.length > 0 ? own : placeholders };
   }),
 }));
-const legacySections = categories.length === 0 ? (page.sections ?? []) : [];
+const legacySections: UsSection[] = [];
 const hasServices = categories.some((category) => category.services.length > 0);
-const showScene = pageImages.length > 0 || hasServices;
+const showScene = true;
 
 const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink } };
 ---
