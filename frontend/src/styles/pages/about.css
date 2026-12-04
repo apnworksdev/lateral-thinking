@@ -39,10 +39,21 @@
   width: 78px;
   height: 78px;
   border-radius: 50%;
-  background: #909291;
-  border: 1px solid #777877;
+  background: #8b8d8c;
+  border: 0;
   box-sizing: border-box;
   transform: translate(-50%, -50%);
+  opacity: 0;
+}
+
+/* Constelación (About / Services): misma entrada que la intro — JS controla opacity. */
+.us__scene[data-constellation] .us__gallery li {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.us__scene[data-constellation] .us__lines line {
+  stroke-opacity: 0;
 }
 
 .us__node--small {

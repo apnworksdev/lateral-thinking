@@ -1,161 +1,354 @@
 <script>
+  import {
+    clamp,
+    easeOutExpo,
+    lerp,
+    prefersReducedMotion,
+    subscribeRaf,
+  } from "../lib/motion";
+
+  // Misma timeline que la intro: nodo → líneas → imágenes.
+  const LOGO_END = 500;
+  const LINES_START = 300;
+  const LINES_END = 1500;
+  const LINE_STAGGER = 35;
+  const ORBIT_START = 1600;
+
+  const DRIFT_SPEED = 0.35;
+  const DRIFT_IDLE = 0.08;
+  const STILL_AFTER_MS = 180;
+  /** Radio de órbita local (fracción del tamaño / offset de reposo). */
+  const ORBIT_SPREAD = 0.12;
+  const PROX_RADIUS = 320;
+  const PROX_LERP = 0.14;
+  const PROX_GROW = 0.32;
+  const LINE_OPACITY = 0.5;
+  const SCREEN_MARGIN = 48;
+  const MENU_GAP = 32;
+
+  type Item = {
+    el: HTMLElement;
+    line: SVGLineElement;
+    restX: number;
+    restY: number;
+    ox: number;
+    oy: number;
+    curX: number;
+    curY: number;
+    lag: number;
+    phase: number;
+    spin: number;
+    prox: number;
+    drawn: number;
+    order: number;
+  };
+
   function initConstellation() {
-  const scenes = document.querySelectorAll("[data-us-scene]");
+    const scenes = document.querySelectorAll<HTMLElement>("[data-us-scene]");
 
-  scenes.forEach((scene) => {
-    if (scene.closest("[data-intro]") || scene.hasAttribute("data-constellation")) return;
-    scene.setAttribute("data-constellation", "");
+    scenes.forEach((scene) => {
+      if (scene.closest("[data-intro]") || scene.hasAttribute("data-constellation")) return;
+      scene.setAttribute("data-constellation", "");
 
-    const svg = scene.querySelector(".us__lines");
-    const node = scene.querySelector("[data-us-node]");
-    let items = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
-    if (!(svg instanceof SVGSVGElement) || !(node instanceof HTMLElement) || items.length === 0) return;
+      const svg = scene.querySelector(".us__lines");
+      const node = scene.querySelector<HTMLElement>("[data-us-node]:not(.us__node--small)");
+      const small = scene.querySelector<HTMLElement>(".us__node--small");
+      if (!(svg instanceof SVGSVGElement) || !(node instanceof HTMLElement)) return;
 
-    let lines: SVGLineElement[] = [];
-    let motion: { phase: number; ax: number; ay: number; sx: number; sy: number }[] = [];
-    let placedKey = "";
+      let items: Item[] = [];
+      let nodeVX = 0;
+      let nodeVY = 0;
+      let pointerX: number | null = null;
+      let pointerY: number | null = null;
+      let lastPointerX: number | null = null;
+      let lastPointerY: number | null = null;
+      let stillMs = 0;
+      let drift = 0;
+      let driftMul = 1;
+      let t0: number | null = null;
+      let entered = false;
+      let placedKey = "";
+      const reduced = prefersReducedMotion();
+      const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+      const menu = document.querySelector(".menu");
 
-    // Re-reads the gallery items. Pages that swap the images (Services) dispatch `constellation:refresh`.
-    const rebuild = () => {
-      items = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
-      svg.replaceChildren();
-      lines = items.map(() => {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        svg.appendChild(line);
-        return line;
-      });
-      motion = items.map((_, i) => ({
-        phase: i * 1.37,
-        ax: 16 + (i % 5) * 3,
-        ay: 12 + (i % 4) * 4,
-        sx: 0.45 + (i % 3) * 0.12,
-        sy: 0.32 + (i % 4) * 0.09,
-      }));
-      placedKey = "";
-    };
-    rebuild();
-    scene.addEventListener("constellation:refresh", rebuild);
+      const lineDuration = (count: number) =>
+        Math.max(400, LINES_END - LINES_START - Math.max(0, count - 1) * LINE_STAGGER);
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const screenMargin = 48;
-    const menuGap = 32;
-    const menu = document.querySelector(".menu");
-    let energy = 1;
-    let clock = 0;
-    let last = performance.now();
-    let pointerX: number | null = null;
-    let pointerY: number | null = null;
+      const setNode = (opacity: number, scale: number) => {
+        node.style.opacity = String(opacity);
+        node.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        if (small) {
+          small.style.opacity = String(opacity);
+        }
+      };
 
-    const rightEdge = () => {
-      const sceneRect = scene.getBoundingClientRect();
-      if (menu instanceof HTMLElement) {
-        const menuRect = menu.getBoundingClientRect();
-        if (menuRect.width > 0) return menuRect.left - menuGap - sceneRect.left;
+      const rightEdge = () => {
+        const sceneRect = scene.getBoundingClientRect();
+        if (menu instanceof HTMLElement) {
+          const menuRect = menu.getBoundingClientRect();
+          if (menuRect.width > 0) return menuRect.left - MENU_GAP - sceneRect.left;
+        }
+        return scene.clientWidth - 96;
+      };
+
+      const fitInside = () => {
+        const lis = items.map((item) => item.el);
+        const limit = scene.clientHeight - SCREEN_MARGIN;
+        const maxRight = rightEdge();
+        if (limit <= SCREEN_MARGIN) return;
+        const key = `${scene.clientHeight}:${Math.round(maxRight)}:${lis.map((item) => `${item.offsetWidth}x${item.offsetHeight}`).join(",")}`;
+        if (key === placedKey) return;
+        let ready = true;
+        lis.forEach((item) => {
+          const height = item.offsetHeight;
+          const width = item.offsetWidth;
+          if (height < 2 || width < 2) {
+            ready = false;
+            return;
+          }
+          item.style.top = "";
+          item.style.left = "";
+          const visualTop = item.offsetTop - height / 2;
+          let shiftY = 0;
+          if (visualTop < SCREEN_MARGIN) shiftY = SCREEN_MARGIN - visualTop;
+          const visualBottom = visualTop + height + shiftY;
+          if (visualBottom > limit) shiftY -= visualBottom - limit;
+          if (Math.abs(shiftY) > 1) {
+            const current = parseFloat(getComputedStyle(item).top);
+            item.style.top = `${current + shiftY}px`;
+          }
+          const visualRight = item.offsetLeft + width / 2;
+          if (visualRight > maxRight) {
+            const current = parseFloat(getComputedStyle(item).left);
+            item.style.left = `${current + (maxRight - visualRight)}px`;
+          }
+        });
+        if (ready) placedKey = key;
+      };
+
+      const writeItem = (item: Item, scale: number, opacity: number) => {
+        const sceneRect = scene.getBoundingClientRect();
+        const localX = item.curX - sceneRect.left;
+        const localY = item.curY - sceneRect.top;
+        // Posición absoluta en la escena (centrada).
+        item.el.style.left = `${localX}px`;
+        item.el.style.top = `${localY}px`;
+        item.el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        item.el.style.opacity = String(opacity);
+        item.drawn = scale;
+      };
+
+      const renderLine = (item: Item, lineP: number) => {
+        const svgRect = svg.getBoundingClientRect();
+        const x1 = nodeVX - svgRect.left;
+        const y1 = nodeVY - svgRect.top;
+        const x2 = nodeVX + (item.curX - nodeVX) * Math.max(lineP, 0) - svgRect.left;
+        const y2 = nodeVY + (item.curY - nodeVY) * Math.max(lineP, 0) - svgRect.top;
+        item.line.setAttribute("x1", String(x1));
+        item.line.setAttribute("y1", String(y1));
+        item.line.setAttribute("x2", String(x2));
+        item.line.setAttribute("y2", String(y2));
+        item.line.style.strokeOpacity = String(LINE_OPACITY * clamp(lineP * 4, 0, 1));
+      };
+
+      const measure = (opts?: { hide?: boolean }) => {
+        items.forEach(({ el }) => {
+          el.style.transform = "";
+          el.style.left = "";
+          el.style.top = "";
+          if (opts?.hide) el.style.opacity = "0";
+        });
+        node.style.transform = "";
+        fitInside();
+
+        const nodeRect = node.getBoundingClientRect();
+        nodeVX = nodeRect.left + nodeRect.width / 2;
+        nodeVY = nodeRect.top + nodeRect.height / 2;
+
+        items.forEach((item) => {
+          const rect = item.el.getBoundingClientRect();
+          item.restX = rect.left + rect.width / 2;
+          item.restY = rect.top + rect.height / 2;
+          item.curX = item.restX;
+          item.curY = item.restY;
+        });
+
+        const cx = items.reduce((s, i) => s + i.restX, 0) / Math.max(1, items.length);
+        const cy = items.reduce((s, i) => s + i.restY, 0) / Math.max(1, items.length);
+        items.forEach((item) => {
+          item.ox = (item.restX - cx) * ORBIT_SPREAD;
+          item.oy = (item.restY - cy) * ORBIT_SPREAD;
+          // Fallback si están muy juntos: órbita mínima en px.
+          if (Math.hypot(item.ox, item.oy) < 6) {
+            item.ox = 10 + (item.order % 3) * 4;
+            item.oy = 8 + (item.order % 4) * 3;
+          }
+        });
+
+        [...items]
+          .sort(
+            (a, b) =>
+              Math.atan2(a.restY - nodeVY, a.restX - nodeVX) -
+              Math.atan2(b.restY - nodeVY, b.restX - nodeVX),
+          )
+          .forEach((item, order) => {
+            item.order = order;
+          });
+      };
+
+      const rebuild = (opts?: { skipEntrance?: boolean }) => {
+        const lis = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
+        svg.replaceChildren();
+        items = lis.map((el, index) => {
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          svg.appendChild(line);
+          const n = lis.length || 1;
+          el.style.opacity = "0";
+          return {
+            el,
+            line,
+            restX: 0,
+            restY: 0,
+            ox: 0,
+            oy: 0,
+            curX: 0,
+            curY: 0,
+            lag: 0.04 + (index % 5) * 0.01 + (index % 3) * 0.02,
+            phase: (index / n) * Math.PI * 2,
+            spin: 0.65 + (index % 4) * 0.22,
+            prox: 0,
+            drawn: 1,
+            order: index,
+          };
+        });
+        placedKey = "";
+        measure({ hide: !opts?.skipEntrance && !reduced });
+        if (opts?.skipEntrance || reduced) {
+          entered = true;
+          t0 = performance.now() - ORBIT_START;
+          setNode(1, 1);
+          items.forEach((item) => {
+            writeItem(item, 1, 1);
+            renderLine(item, 1);
+          });
+        } else {
+          entered = false;
+          t0 = null;
+          setNode(0, 0.8);
+        }
+      };
+
+      rebuild();
+      scene.addEventListener("constellation:refresh", () => rebuild({ skipEntrance: true }));
+
+      if (reduced) {
+        window.addEventListener("resize", () => {
+          measure();
+          items.forEach((item) => {
+            writeItem(item, 1, 1);
+            renderLine(item, 1);
+          });
+        });
+        return;
       }
-      return scene.clientWidth - 96;
-    };
 
-    const fitInside = () => {
-      const limit = scene.clientHeight - screenMargin;
-      const maxRight = rightEdge();
-      if (limit <= screenMargin) return;
-      const key = `${scene.clientHeight}:${Math.round(maxRight)}:${items.map((item) => `${item.offsetWidth}x${item.offsetHeight}`).join(",")}`;
-      if (key === placedKey) return;
-      let ready = true;
-      items.forEach((item) => {
-        const height = item.offsetHeight;
-        const width = item.offsetWidth;
-        if (height < 2 || width < 2) {
-          ready = false;
-          return;
-        }
-        item.style.top = "";
-        item.style.left = "";
-        const visualTop = item.offsetTop - height / 2;
-        let shiftY = 0;
-        if (visualTop < screenMargin) shiftY = screenMargin - visualTop;
-        const visualBottom = visualTop + height + shiftY;
-        if (visualBottom > limit) shiftY -= visualBottom - limit;
-        if (Math.abs(shiftY) > 1) {
-          const current = parseFloat(getComputedStyle(item).top);
-          item.style.top = `${current + shiftY}px`;
-        }
-        const visualRight = item.offsetLeft + width / 2;
-        if (visualRight > maxRight) {
-          const current = parseFloat(getComputedStyle(item).left);
-          item.style.left = `${current + (maxRight - visualRight)}px`;
-        }
-      });
-      if (ready) placedKey = key;
-    };
-
-    const draw = () => {
-      const sceneRect = scene.getBoundingClientRect();
-      const nodeRect = node.getBoundingClientRect();
-      const x1 = nodeRect.left + nodeRect.width / 2 - sceneRect.left;
-      const y1 = nodeRect.top + nodeRect.height / 2 - sceneRect.top;
-
-      items.forEach((item, i) => {
-        const rect = item.getBoundingClientRect();
-        lines[i].setAttribute("x1", String(x1));
-        lines[i].setAttribute("y1", String(y1));
-        lines[i].setAttribute("x2", String(rect.left - sceneRect.left));
-        lines[i].setAttribute("y2", String(rect.top - sceneRect.top));
-      });
-    };
-
-    if (!reduced) {
       window.addEventListener("pointermove", (event) => {
-        if (pointerX !== null && pointerY !== null) {
-          const dist = Math.hypot(event.clientX - pointerX, event.clientY - pointerY);
-          energy = Math.min(7, energy + dist * 0.02);
-        }
+        if (event.pointerType === "touch") return;
         pointerX = event.clientX;
         pointerY = event.clientY;
       });
-    }
 
-    const tick = (now: number) => {
-      fitInside();
-      if (!reduced) {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        energy += (1 - energy) * 0.025;
-        clock += dt * energy;
-        const limit = scene.clientHeight - screenMargin;
-        const maxRight = rightEdge();
-        items.forEach((item, i) => {
-          const m = motion[i];
-          let dx = Math.sin(clock * m.sx + m.phase) * m.ax;
-          let dy = Math.cos(clock * m.sy + m.phase * 1.3) * m.ay;
-          const height = item.offsetHeight;
-          const width = item.offsetWidth;
-          if (height >= 2 && limit > screenMargin) {
-            const base = item.offsetTop - height / 2;
-            dy = Math.min(limit - (base + height), Math.max(screenMargin - base, dy));
+      window.addEventListener("resize", () => {
+        measure();
+        if (entered) {
+          items.forEach((item) => {
+            writeItem(item, item.drawn, 1);
+            renderLine(item, 1);
+          });
+        }
+      });
+
+      subscribeRaf((time, dt) => {
+        if (!scene.isConnected) return;
+        if (items.length === 0) return;
+        if (t0 === null) t0 = time;
+        const t = time - t0;
+        const frames = Math.max(0.01, dt * 60);
+
+        // Entrada: círculo → líneas → imágenes (como intro).
+        const logoP = easeOutExpo(clamp(t / LOGO_END, 0, 1));
+        setNode(logoP, lerp(0.8, 1, logoP));
+
+        const duration = lineDuration(items.length);
+        const appears: number[] = [];
+
+        // Órbita local (no follow): gira alrededor del punto de reposo.
+        if (t >= ORBIT_START) {
+          entered = true;
+          const moved =
+            pointerX !== null &&
+            pointerY !== null &&
+            (lastPointerX === null ||
+              Math.hypot(pointerX - lastPointerX, pointerY - (lastPointerY ?? pointerY)) > 1.5);
+          if (moved) {
+            stillMs = 0;
+            driftMul = lerp(driftMul, 1, 1 - Math.pow(0.85, frames));
+          } else {
+            stillMs += dt * 1000;
+            const stillT = clamp((stillMs - STILL_AFTER_MS) / 400, 0, 1);
+            const idleMul = DRIFT_IDLE / DRIFT_SPEED;
+            driftMul = lerp(driftMul, lerp(1, idleMul, stillT), 1 - Math.pow(0.9, frames));
           }
-          if (width >= 2) {
-            const baseRight = item.offsetLeft + width / 2;
-            dx = Math.min(maxRight - baseRight, dx);
+          if (pointerX !== null) {
+            lastPointerX = pointerX;
+            lastPointerY = pointerY;
           }
-          item.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+          drift += dt * DRIFT_SPEED * driftMul;
+        }
+
+        items.forEach((item, index) => {
+          const local = t - LINES_START - item.order * LINE_STAGGER;
+          const lineP = easeOutExpo(clamp(local / duration, 0, 1));
+          const appear = clamp((lineP - 0.9) / 0.1, 0, 1);
+          appears[index] = appear;
+
+          let targetX = item.restX;
+          let targetY = item.restY;
+          if (entered) {
+            const ang = drift * item.spin + item.phase;
+            const cos = Math.cos(ang);
+            const sin = Math.sin(ang);
+            targetX = item.restX + (item.ox * cos - item.oy * sin);
+            targetY = item.restY + (item.ox * sin + item.oy * cos);
+          }
+          const settleLag =
+            entered && stillMs > STILL_AFTER_MS ? Math.min(0.2, item.lag * 1.5) : item.lag;
+          const k = 1 - Math.pow(1 - settleLag, frames);
+          item.curX = lerp(item.curX, targetX, k);
+          item.curY = lerp(item.curY, targetY, k);
+
+          const pop = lerp(0.85, 1, appear);
+          writeItem(item, pop, appear);
+          renderLine(item, lineP);
         });
-      }
-      draw();
-      if (!reduced) requestAnimationFrame(tick);
-    };
 
-    requestAnimationFrame(tick);
-    if (reduced) {
-      window.addEventListener("resize", draw);
-      scene.addEventListener("constellation:refresh", () =>
-        requestAnimationFrame(() => {
-          fitInside();
-          draw();
-        }),
-      );
-    }
-  });
+        // Grow por proximidad al ratón (sin seguirlo).
+        const proxK = 1 - Math.pow(1 - PROX_LERP, frames);
+        items.forEach((item, index) => {
+          let targetProx = 0;
+          if (finePointer && pointerX !== null && pointerY !== null && appears[index] > 0.4) {
+            const dist = Math.hypot(pointerX - item.curX, pointerY - item.curY);
+            const raw = clamp(1 - dist / PROX_RADIUS, 0, 1);
+            targetProx = raw * raw * (3 - 2 * raw);
+          }
+          item.prox = lerp(item.prox, targetProx, proxK);
+          const scale = item.drawn * (1 + PROX_GROW * item.prox);
+          writeItem(item, scale, appears[index]);
+          item.el.style.zIndex = String(Math.round(3 + item.prox * 40 + index));
+        });
+      });
+    });
   }
 
   initConstellation();
