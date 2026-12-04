@@ -169,14 +169,41 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
       )
     }
     {
-      nav.next && nextHref && (
-        <a class="project__next" href={nextHref} aria-label={`Next project: ${nav.next.title ?? ""}`}>
-          <span class="project__next-label bull-5-mono bull-5-mono--sm uppercase">Next project</span>
-          <span
-            class="project__next-title neu-haas-display neu-haas-display--lg"
-            data-vt={projectTransitionName(nav.next.slug)}
-          >{nav.next.client && <><span class="work__bracket">[</span>{nav.next.client}<span class="work__bracket">]</span>{" "}</>}{nav.next.title}</span>
-        </a>
+      ((nav.prev && prevHref) || (nav.next && nextHref)) && (
+        <nav class="project__siblings" aria-label="Adjacent projects">
+          {
+            nav.prev && prevHref && (
+              <a
+                class="project__next project__next--prev"
+                href={prevHref}
+                data-project-prev
+                aria-label={`Previous project: ${nav.prev.title ?? ""}`}
+              >
+                <span class="project__next-label bull-5-mono bull-5-mono--sm uppercase">Previous project</span>
+                <span
+                  class="project__next-title neu-haas-display neu-haas-display--lg"
+                  data-vt={projectTransitionName(nav.prev.slug)}
+                >{nav.prev.client && <><span class="work__bracket">[</span>{nav.prev.client}<span class="work__bracket">]</span>{" "}</>}{nav.prev.title}</span>
+              </a>
+            )
+          }
+          {
+            nav.next && nextHref && (
+              <a
+                class="project__next project__next--next"
+                href={nextHref}
+                data-project-next
+                aria-label={`Next project: ${nav.next.title ?? ""}`}
+              >
+                <span class="project__next-label bull-5-mono bull-5-mono--sm uppercase">Next project</span>
+                <span
+                  class="project__next-title neu-haas-display neu-haas-display--lg"
+                  data-vt={projectTransitionName(nav.next.slug)}
+                >{nav.next.client && <><span class="work__bracket">[</span>{nav.next.client}<span class="work__bracket">]</span>{" "}</>}{nav.next.title}</span>
+              </a>
+            )
+          }
+        </nav>
       )
     }
   </article>
@@ -223,34 +250,37 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     return path.match(/^\/work\/([^/]+)$/)?.[1];
   }
 
-  /** Misma idea que Work → ficha: el next-title sube, fundido blanco, contenido con opacidad. */
-  async function departToNext(href: string) {
+  /** Misma idea que Work → ficha: el título del sibling sube, fundido blanco, contenido con opacidad. */
+  async function departToSibling(link: HTMLAnchorElement) {
     if (document.documentElement.dataset.projectLeaving === "1") return;
     document.documentElement.dataset.projectLeaving = "1";
     document.documentElement.dataset.projectHold = "1";
 
     document.querySelector(".project")?.classList.add("is-departing");
 
-    // Solo el next-title debe emparejar con el h1 destino.
+    // Solo el título clicado debe emparejar con el h1 destino.
     document.querySelectorAll<HTMLElement>(".project__title").forEach((title) => {
+      title.style.viewTransitionName = "none";
+    });
+    document.querySelectorAll<HTMLElement>(".project__next-title").forEach((title) => {
       title.style.viewTransitionName = "none";
     });
 
     await wait(800);
 
-    const nextTitle = document.querySelector<HTMLElement>(".project__next-title");
-    const vt = nextTitle?.dataset.vt || projectVtName(slugFromWorkHref(href));
-    if (nextTitle && vt) {
+    const siblingTitle = link.querySelector<HTMLElement>(".project__next-title");
+    const vt = siblingTitle?.dataset.vt || projectVtName(slugFromWorkHref(link.href));
+    if (siblingTitle && vt) {
       // Congela el ancho antes de la VT para que no salte al sacar otras capas del flujo.
-      const width = nextTitle.getBoundingClientRect().width;
-      nextTitle.style.boxSizing = "border-box";
-      nextTitle.style.width = `${width}px`;
-      nextTitle.style.maxWidth = `${width}px`;
-      if (mobileProject()) nextTitle.style.paddingRight = "0";
-      nextTitle.style.viewTransitionName = vt;
+      const width = siblingTitle.getBoundingClientRect().width;
+      siblingTitle.style.boxSizing = "border-box";
+      siblingTitle.style.width = `${width}px`;
+      siblingTitle.style.maxWidth = `${width}px`;
+      if (mobileProject()) siblingTitle.style.paddingRight = "0";
+      siblingTitle.style.viewTransitionName = vt;
     }
 
-    await navigate(href);
+    await navigate(link.href);
   }
 
   function sizeGallery() {
@@ -418,15 +448,14 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
         return;
       }
 
-      // Visor cerrado: → sale como Work→ficha; ← navega al anterior.
+      // Visor cerrado: ← / → salen como Work→ficha hacia prev/next.
       const href = direction > 0 ? chrome?.dataset.next : chrome?.dataset.prev;
       if (!href) return;
       event.preventDefault();
-      if (direction > 0) {
-        void departToNext(href);
-        return;
-      }
-      void navigate(href);
+      const sel = direction > 0 ? "[data-project-next]" : "[data-project-prev]";
+      const link = document.querySelector<HTMLAnchorElement>(sel);
+      if (link) void departToSibling(link);
+      else void navigate(href);
     });
 
     document.addEventListener(
@@ -442,11 +471,11 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
           return;
         }
 
-        const nextLink = target.closest("[data-project-next], a.project__next");
-        if (!(nextLink instanceof HTMLAnchorElement) || !nextLink.href) return;
+        const sibling = target.closest("[data-project-next], [data-project-prev], a.project__next");
+        if (!(sibling instanceof HTMLAnchorElement) || !sibling.href) return;
         event.preventDefault();
         event.stopPropagation();
-        void departToNext(nextLink.href);
+        void departToSibling(sibling);
       },
       true,
     );

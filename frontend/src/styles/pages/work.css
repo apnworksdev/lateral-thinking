@@ -207,14 +207,14 @@
 .project__intro,
 .project__gallery,
 .project__long,
-.project__next {
+.project__siblings {
   transition: opacity 0.7s var(--ease-inout);
 }
 
 .project--hold .project__intro,
 .project--hold .project__gallery,
 .project--hold .project__long,
-.project--hold .project__next {
+.project--hold .project__siblings {
   opacity: 0;
 }
 
@@ -233,7 +233,7 @@
 .project.is-returning .project__intro,
 .project.is-returning .project__gallery,
 .project.is-returning .project__long,
-.project.is-returning .project__next {
+.project.is-returning .project__siblings {
   opacity: 0;
   transition: opacity 0.8s var(--ease-inout);
   pointer-events: none;
@@ -690,23 +690,50 @@ html.project-viewer-open body {
   color: inherit;
 }
 
+.project__siblings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 150px 70px 37px 60px;
+}
+
 .project__next {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 20px;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 150px 70px 37px 60px;
+  min-width: 0;
   color: var(--color-gray-text);
   text-decoration: none;
 }
 
+.project__next--prev {
+  justify-self: start;
+}
+
+.project__next--next {
+  justify-self: end;
+  align-items: flex-end;
+  text-align: right;
+  grid-column: 2;
+}
+
+/* Si solo hay prev o solo next, que ocupe su columna. */
+.project__next--prev:only-child {
+  grid-column: 1;
+}
+
+.project__next--next:only-child {
+  grid-column: 2;
+}
+
 .project__next-title {
   min-width: 0;
-  max-width: 66.666%;
+  max-width: 100%;
   overflow-wrap: break-word;
-  /* Misma clase VT que lista ↔ ficha para que suba al h1 del siguiente. */
+  /* Misma clase VT que lista ↔ ficha para que suba al h1 del destino. */
   view-transition-class: work-title;
 }
 
@@ -720,12 +747,17 @@ html.project-viewer-open body {
     padding: 20px 0;
   }
 
-  .project__next {
+  .project__siblings {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 40px;
     padding: 48px 40px 72px 38px;
   }
 
-  .project__next-title {
-    max-width: 100%;
+  .project__next--next {
+    justify-self: start;
+    align-items: flex-start;
+    text-align: left;
+    grid-column: 1;
   }
 
   .project__next-title.neu-haas-display--lg {
