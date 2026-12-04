@@ -117,6 +117,79 @@ main {
   animation-name: vt-main-in;
 }
 
+/* Proyecto → proyecto: el siguiente empuja al actual desde abajo (prev = inverso). */
+@keyframes vt-project-next-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes vt-project-next-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes vt-project-prev-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes vt-project-prev-in {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+html[data-vt-project="next"]::view-transition-group(main),
+html[data-vt-project="prev"]::view-transition-group(main) {
+  overflow: hidden;
+}
+
+html[data-vt-project="next"]::view-transition-old(main),
+html[data-vt-project="next"]::view-transition-new(main),
+html[data-vt-project="prev"]::view-transition-old(main),
+html[data-vt-project="prev"]::view-transition-new(main) {
+  animation-duration: var(--d-slow);
+  animation-timing-function: var(--ease-inout);
+  animation-fill-mode: both;
+  height: 100%;
+  overflow: clip;
+}
+
+html[data-vt-project="next"]::view-transition-old(main) {
+  animation-name: vt-project-next-out;
+  z-index: 1;
+}
+
+html[data-vt-project="next"]::view-transition-new(main) {
+  animation-name: vt-project-next-in;
+  z-index: 2;
+}
+
+html[data-vt-project="prev"]::view-transition-old(main) {
+  animation-name: vt-project-prev-out;
+  z-index: 1;
+}
+
+html[data-vt-project="prev"]::view-transition-new(main) {
+  animation-name: vt-project-prev-in;
+  z-index: 2;
+}
+
 ::view-transition-group(menu),
 ::view-transition-group(banner) {
   animation: none;

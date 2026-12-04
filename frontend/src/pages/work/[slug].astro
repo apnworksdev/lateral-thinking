@@ -206,6 +206,19 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     sessionStorage.setItem(RETURN_KEY, "1");
   }
 
+  /** Prepara el push vertical entre fichas (next desde abajo / prev desde arriba). */
+  function prepareProjectPush(dir: "next" | "prev") {
+    document.documentElement.dataset.vtProject = dir;
+    // Sin nombre propio el título viaja dentro de main (si no, flota aparte del push).
+    document.querySelectorAll<HTMLElement>(".project__title").forEach((title) => {
+      title.style.viewTransitionName = "none";
+    });
+  }
+
+  function clearProjectPush() {
+    delete document.documentElement.dataset.vtProject;
+  }
+
   function sizeGallery() {
     const gallery = document.querySelector<HTMLElement>(".project__gallery");
     if (!gallery) return;
@@ -375,12 +388,34 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
       const href = direction > 0 ? chrome?.dataset.next : chrome?.dataset.prev;
       if (!href) return;
       event.preventDefault();
+      prepareProjectPush(direction > 0 ? "next" : "prev");
       void navigate(href);
     });
 
-    document.addEventListener("click", (event) => {
-      const target = event.target;
-      if (target instanceof Element && target.closest("[data-work-back]")) markWorkReturn();
+    document.addEventListener(
+      "click",
+      (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest("[data-work-back]")) markWorkReturn();
+
+        const nextLink = target.closest<HTMLAnchorElement>("[data-project-next], a.project__next");
+        if (nextLink?.href) {
+          prepareProjectPush("next");
+          return;
+        }
+        const prevLink = target.closest<HTMLAnchorElement>("[data-project-prev]");
+        if (prevLink?.href) prepareProjectPush("prev");
+      },
+      true,
+    );
+
+    // En el documento nuevo también hay que anular el VT del título o se anima aparte.
+    document.addEventListener("astro:before-swap", (event) => {
+      if (!document.documentElement.dataset.vtProject) return;
+      event.newDocument.querySelectorAll<HTMLElement>(".project__title").forEach((title) => {
+        title.style.viewTransitionName = "none";
+      });
     });
 
     // Botón atrás del navegador desde una ficha → /work.
@@ -435,6 +470,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
   whenProject();
   bindViewer();
   document.addEventListener("astro:page-load", () => {
+    clearProjectPush();
     whenProject();
     bindViewer();
     scheduleTitleSettle();
