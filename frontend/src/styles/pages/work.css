@@ -679,6 +679,14 @@ html.project-viewer-open body {
   color: #000;
 }
 
+/* Mismos corchetes que el menú al hover/foco. */
+.project__chrome a:hover .menu__bracket,
+.project__chrome a:focus-visible .menu__bracket {
+  opacity: 1;
+  transform: translateX(0);
+  color: inherit;
+}
+
 .project__next {
   display: grid;
   grid-template-columns: 2fr 1fr;

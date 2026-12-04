@@ -81,8 +81,16 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     data-prev={prevHref}
     data-next={nextHref}
   >
-    <a href="/work" data-work-back>All work</a>
-    {nextHref && <a href={nextHref} data-project-next>Next</a>}
+    <a href="/work" data-work-back>
+      <span class="menu__bracket" aria-hidden="true">[</span>{" "}All work{" "}<span class="menu__bracket" aria-hidden="true">]</span>
+    </a>
+    {
+      nextHref && (
+        <a href={nextHref} data-project-next>
+          <span class="menu__bracket" aria-hidden="true">[</span>{" "}Next{" "}<span class="menu__bracket" aria-hidden="true">]</span>
+        </a>
+      )
+    }
   </nav>
   <article class="project">
     <header class="project__header">
