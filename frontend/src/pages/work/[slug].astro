@@ -84,7 +84,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     </a>
     {
       nav.index >= 0 && (
-        <span class="project__chrome-count">[{pad(nav.index + 1)} / {pad(nav.total)}]</span>
+        <span class="project__chrome-count"><span class="project__chrome-count-bracket">[</span>{pad(nav.index + 1)} / {pad(nav.total)}<span class="project__chrome-count-bracket">]</span></span>
       )
     }
     {

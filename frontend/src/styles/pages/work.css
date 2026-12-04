@@ -695,6 +695,10 @@ html.project-viewer-open body {
   color: inherit;
 }
 
+.project__chrome-count-bracket {
+  color: #000;
+}
+
 .project__next {
   display: grid;
   grid-template-columns: 2fr 1fr;
