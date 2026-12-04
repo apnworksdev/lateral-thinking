@@ -8,28 +8,38 @@
 
     const svg = scene.querySelector(".us__lines");
     const node = scene.querySelector("[data-us-node]");
-    const items = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
+    let items = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
     if (!(svg instanceof SVGSVGElement) || !(node instanceof HTMLElement) || items.length === 0) return;
 
-    const lines = items.map(() => {
-      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      svg.appendChild(line);
-      return line;
-    });
+    let lines: SVGLineElement[] = [];
+    let motion: { phase: number; ax: number; ay: number; sx: number; sy: number }[] = [];
+    let placedKey = "";
 
-    const motion = items.map((_, i) => ({
-      phase: i * 1.37,
-      ax: 16 + (i % 5) * 3,
-      ay: 12 + (i % 4) * 4,
-      sx: 0.45 + (i % 3) * 0.12,
-      sy: 0.32 + (i % 4) * 0.09,
-    }));
+    // Re-reads the gallery items. Pages that swap the images (Services) dispatch `constellation:refresh`.
+    const rebuild = () => {
+      items = [...scene.querySelectorAll<HTMLElement>(".us__gallery li")];
+      svg.replaceChildren();
+      lines = items.map(() => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        svg.appendChild(line);
+        return line;
+      });
+      motion = items.map((_, i) => ({
+        phase: i * 1.37,
+        ax: 16 + (i % 5) * 3,
+        ay: 12 + (i % 4) * 4,
+        sx: 0.45 + (i % 3) * 0.12,
+        sy: 0.32 + (i % 4) * 0.09,
+      }));
+      placedKey = "";
+    };
+    rebuild();
+    scene.addEventListener("constellation:refresh", rebuild);
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const screenMargin = 48;
     const menuGap = 32;
     const menu = document.querySelector(".menu");
-    let placedKey = "";
     let energy = 1;
     let clock = 0;
     let last = performance.now();
@@ -136,7 +146,15 @@
     };
 
     requestAnimationFrame(tick);
-    if (reduced) window.addEventListener("resize", draw);
+    if (reduced) {
+      window.addEventListener("resize", draw);
+      scene.addEventListener("constellation:refresh", () =>
+        requestAnimationFrame(() => {
+          fitInside();
+          draw();
+        }),
+      );
+    }
   });
   }
 

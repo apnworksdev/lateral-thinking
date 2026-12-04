@@ -16,7 +16,8 @@
     padding: 20px 55px 20px 35px;
   }
 
-  .services__text {
+  .services__text,
+  .services__intro {
     max-width: 100%!important;
   }
 }
@@ -42,6 +43,96 @@
 
 .services__title {
   margin: 0;
+}
+
+.services__category {
+  gap: 16px;
+}
+
+.services__intro {
+  max-width: 65%;
+  margin: 0;
+  text-align: justify;
+  text-transform: uppercase;
+}
+
+.services__toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.services__toggle:hover {
+  text-decoration: underline;
+}
+
+/* Closed by default; height animates 0fr <-> 1fr. `visibility` keeps closed links out of the tab order. */
+.services__list {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--d-base) var(--ease-inout),
+    visibility 0s linear var(--d-base);
+}
+
+.services__list.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--d-base) var(--ease-inout),
+    visibility 0s linear 0s;
+}
+
+.services__list-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.services__items {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+
+.services__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Service name: larger and bold (Neue Haas 700); the description keeps the mono style. */
+.services__name {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.services__name:hover {
+  text-decoration: underline;
+}
+
+/* Active service: wrapped in brackets. */
+.services__name[aria-pressed="true"]::before {
+  content: "[";
+  margin-right: 0.2em;
+}
+
+.services__name[aria-pressed="true"]::after {
+  content: "]";
+  margin-left: 0.2em;
 }
 
 .services__text {

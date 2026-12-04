@@ -63,6 +63,17 @@ export async function getServicesPage(): Promise<ServicesPage | null> {
       _type,
       images[] ${imageProjection},
       lead,
+      categories[]{
+        _key,
+        title,
+        description,
+        services[]{
+          _key,
+          name,
+          description,
+          images[] ${imageProjection}
+        }
+      },
       sections[]{
         _key,
         title,
@@ -109,6 +120,34 @@ export async function getProjects(): Promise<Project[]> {
       "cover": files[source == "image"][0] ${mediaProjection}
     }`,
   );
+}
+
+/** Nombre de view-transition compartido entre título de lista y h1 de ficha. */
+export function projectTransitionName(slug?: string): string | undefined {
+  if (!slug) return undefined;
+  return `project-${slug.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}`;
+}
+
+export interface ProjectNav {
+  /** 0-based; -1 si el proyecto no está en la lista de Work (p. ej. solo archivo). */
+  index: number;
+  total: number;
+  prev?: Project;
+  next?: Project;
+}
+
+/** Prev/next según el mismo orden que la lista de /work (getProjects), con loop. */
+export async function getProjectNav(slug: string): Promise<ProjectNav> {
+  const projects = await getProjects();
+  const total = projects.length;
+  const index = projects.findIndex((project) => project.slug === slug);
+  if (index === -1 || total < 2) return { index, total };
+  return {
+    index,
+    total,
+    prev: projects[(index - 1 + total) % total],
+    next: projects[(index + 1) % total],
+  };
 }
 
 export async function getProject(slug: string): Promise<Project | null> {
@@ -284,11 +323,27 @@ export interface UsPage {
   sections?: UsSection[];
 }
 
+export interface ServiceItem {
+  _key: string;
+  name?: string;
+  description?: PortableTextBlock[];
+  images?: SanityImage[];
+}
+
+export interface ServiceCategory {
+  _key: string;
+  title?: string;
+  description?: string;
+  services?: ServiceItem[];
+}
+
 export interface ServicesPage {
   _id: string;
   _type: "servicesPage";
   images?: SanityImage[];
   lead?: PortableTextBlock[];
+  categories?: ServiceCategory[];
+  /** Legacy title + text blocks; used only when there are no categories. */
   sections?: UsSection[];
 }
 

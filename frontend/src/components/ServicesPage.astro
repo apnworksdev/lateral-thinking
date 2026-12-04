@@ -5,7 +5,7 @@ import Constellation from "./Constellation.astro";
 import TextLink from "./TextLink.astro";
 import UsParagraph from "./UsParagraph.astro";
 import { urlFor } from "../utils/image";
-import type { ServicesPage } from "../utils/sanity";
+import type { SanityImage, ServicesPage } from "../utils/sanity";
 
 interface Props {
   page: ServicesPage;
@@ -56,36 +56,72 @@ function place(index: number) {
   };
 }
 
-const images = (page.images ?? []).flatMap((image) => {
-  if (!image.asset) return [];
-  return [
-    {
-      key: image.asset._ref,
-      alt: image.alt || "",
-      src: urlFor(image).width(800).auto("format").quality(80).url(),
-    },
-  ];
-});
+type SceneImage = {
+  src?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  x: number;
+  y: number;
+  w: number;
+};
+
+function toScene(list: SanityImage[] | undefined): SceneImage[] {
+  return (list ?? []).flatMap((image, index) => {
+    if (!image.asset) return [];
+    const spot = place(index);
+    return [
+      {
+        src: urlFor(image).width(800).auto("format").quality(80).url(),
+        alt: image.alt || "",
+        width: image.width,
+        height: image.height,
+        ...spot,
+      },
+    ];
+  });
+}
+
+// Empty image sets show placeholders so the constellation never goes blank.
+const PLACEHOLDER_COUNT = 6;
+const placeholders: SceneImage[] = Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => ({
+  ...place(index),
+}));
+
+const pageImages = toScene(page.images);
+const defaultScene = pageImages.length > 0 ? pageImages : placeholders;
+
+const categories = (page.categories ?? []).map((category) => ({
+  ...category,
+  services: (category.services ?? []).map((service) => {
+    const own = toScene(service.images);
+    return { ...service, scene: own.length > 0 ? own : placeholders };
+  }),
+}));
+const legacySections = categories.length === 0 ? (page.sections ?? []) : [];
+const hasServices = categories.some((category) => category.services.length > 0);
+const showScene = pageImages.length > 0 || hasServices;
 
 const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink } };
 ---
 
 <section class="us">
   {
-    images.length > 0 && (
-      <div class="us__scene" data-us-scene>
+    showScene && (
+      <div class="us__scene" data-us-scene data-services-scene data-default-scene={JSON.stringify(defaultScene)}>
         <svg class="us__lines" aria-hidden="true"></svg>
         <div class="us__node" data-us-node aria-hidden="true"></div>
         <div class="us__node us__node--small" aria-hidden="true"></div>
         <ul class="us__gallery" data-sanity={dataAttr?.scope("images").toString()}>
-          {images.map((image, index) => {
-            const spot = place(index);
-            return (
-              <li style={`--x: ${spot.x}%; --y: ${spot.y}%; --w: ${spot.w}px`}>
-                <img src={image.src} alt={image.alt} />
-              </li>
-            );
-          })}
+          {defaultScene.map((image) => (
+            <li style={`--x: ${image.x}%; --y: ${image.y}%; --w: ${image.w}px`}>
+              {image.src ? (
+                <img src={image.src} alt={image.alt} width={image.width} height={image.height} />
+              ) : (
+                <span class="us__placeholder" aria-hidden="true" />
+              )}
+            </li>
+          ))}
         </ul>
       </div>
     )
@@ -94,21 +130,67 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
   <div class="services__sections">
     {
       page.lead && page.lead.length > 0 && (
-        <div class="services__lead is-typing neu-haas-display" data-typewriter-desktop data-sanity={dataAttr?.scope("lead").toString()}>
+        <div class="services__lead neu-haas-display" data-sanity={dataAttr?.scope("lead").toString()}>
           <PortableText value={page.lead} components={linkComponents} />
         </div>
       )
     }
     {
-      page.sections?.map((section) => (
+      categories.map((category, ci) => {
+        const listId = `services-list-${ci}`;
+        return (
+          <article class="services__section services__category" data-sanity={dataAttr?.scope("categories").toString()}>
+            {category.title && <h2 class="services__title neu-haas-display">{category.title}</h2>}
+            {category.description && (
+              <p class="services__intro bull-5-mono bull-5-mono--sm">{category.description}</p>
+            )}
+            {category.services.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  class="services__toggle bull-5-mono"
+                  aria-expanded="false"
+                  aria-controls={listId}
+                  data-services-toggle
+                >
+                  <span data-services-toggle-label>SEE MORE</span>
+                </button>
+                <div class="services__list" id={listId} data-services-list>
+                  <div class="services__list-inner">
+                    <ul class="services__items">
+                      {category.services.map((service) => (
+                        <li class="services__item">
+                          <button
+                            type="button"
+                            class="services__name neu-haas-display neu-haas-display--sm"
+                            aria-pressed="false"
+                            data-service-trigger
+                            data-scene={JSON.stringify(service.scene)}
+                          >
+                            {service.name}
+                          </button>
+                          {service.description && service.description.length > 0 && (
+                            <div class="services__text bull-5-mono bull-5-mono--sm">
+                              <PortableText value={service.description} components={linkComponents} />
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </>
+            )}
+          </article>
+        );
+      })
+    }
+    {
+      legacySections.map((section) => (
         <article class="services__section" data-sanity={dataAttr?.scope("sections").toString()}>
-          {section.title && (
-            <h2 class="services__title is-typing neu-haas-display" data-typewriter-desktop>
-              {section.title}
-            </h2>
-          )}
+          {section.title && <h2 class="services__title neu-haas-display">{section.title}</h2>}
           {section.text && (
-            <div class="services__text is-typing bull-5-mono bull-5-mono--sm" data-typewriter-desktop>
+            <div class="services__text bull-5-mono bull-5-mono--sm">
               <PortableText value={section.text} components={linkComponents} />
             </div>
           )}
@@ -119,19 +201,195 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
   <Constellation />
 </section>
 
-<script is:inline>
-  if (window.matchMedia("(max-width: 1023px)").matches) {
-    document.querySelectorAll("[data-typewriter-desktop]").forEach((node) => {
-      node.classList.remove("is-typing");
-      node.querySelector(".home__type")?.remove();
+<noscript>
+  <style>
+    .services__list {
+      grid-template-rows: 1fr;
+      visibility: visible;
+    }
+    .services__toggle {
+      display: none;
+    }
+  </style>
+</noscript>
+
+<script>
+  type SceneImage = {
+    src?: string;
+    alt?: string;
+    width?: number;
+    height?: number;
+    x: number;
+    y: number;
+    w: number;
+  };
+
+  const GATHER_MS = 350;
+  const REVEAL_MS = 350;
+  const EASE = "cubic-bezier(0.7, 0, 0.2, 1)"; // --ease-inout
+
+  function initServices() {
+    const root = document.querySelector<HTMLElement>(".services__sections");
+    if (!root || root.hasAttribute("data-services-bound")) return;
+    root.setAttribute("data-services-bound", "");
+
+    // Lists open/close (height animates in CSS via grid-template-rows).
+    root.querySelectorAll<HTMLButtonElement>("[data-services-toggle]").forEach((toggle) => {
+      const list = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+      const label = toggle.querySelector("[data-services-toggle-label]");
+      if (!list) return;
+      toggle.addEventListener("click", () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(open));
+        list.classList.toggle("is-open", open);
+        if (label) label.textContent = open ? "CLOSE" : "SEE MORE";
+      });
+    });
+
+    // Constellation swap.
+    const scene = document.querySelector<HTMLElement>("[data-services-scene]");
+    const gallery = scene?.querySelector<HTMLElement>(".us__gallery");
+    const node = scene?.querySelector<HTMLElement>("[data-us-node]");
+    if (!scene || !gallery || !node) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const triggers = [...root.querySelectorAll<HTMLButtonElement>("[data-service-trigger]")];
+    const defaultScene = JSON.parse(scene.dataset.defaultScene ?? "[]") as SceneImage[];
+
+    const buildItem = (item: SceneImage, index: number) => {
+      const li = document.createElement("li");
+      li.style.cssText = `--x: ${item.x}%; --y: ${item.y}%; --w: ${item.w}px`;
+      if (item.src) {
+        const img = document.createElement("img");
+        img.src = item.src;
+        img.alt = item.alt ?? "";
+        if (item.width) img.width = item.width;
+        if (item.height) img.height = item.height;
+        li.appendChild(img);
+      } else {
+        const box = document.createElement("span");
+        box.className = "us__placeholder";
+        box.setAttribute("aria-hidden", "true");
+        box.style.setProperty("--ar", index % 2 === 0 ? "4 / 5" : "1 / 1");
+        li.appendChild(box);
+      }
+      return li;
+    };
+
+    const preload = (items: SceneImage[]) =>
+      Promise.all(
+        items
+          .filter((item) => item.src)
+          .map(
+            (item) =>
+              new Promise<void>((resolve) => {
+                const img = new Image();
+                const done = () => resolve();
+                img.onload = done;
+                img.onerror = done;
+                img.src = item.src as string;
+                setTimeout(done, 1500);
+              }),
+          ),
+      );
+
+    const centerOf = (rect: DOMRect) => ({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+
+    const nextFrames = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+    const swap = async (items: SceneImage[]) => {
+      const loading = preload(items);
+
+      if (!reduced) {
+        const target = centerOf(node.getBoundingClientRect());
+        const old = [...gallery.children] as HTMLElement[];
+        const stagger = old.length > 1 ? Math.min(20, 100 / (old.length - 1)) : 0;
+        await Promise.all(
+          old.map((li, i) => {
+            const from = centerOf(li.getBoundingClientRect());
+            const dx = target.x - from.x;
+            const dy = target.y - from.y;
+            return li
+              .animate(
+                [
+                  { translate: "0 0", scale: 1, opacity: 1 },
+                  { translate: `${dx}px ${dy}px`, scale: 0.15, opacity: 0 },
+                ],
+                { duration: GATHER_MS - 100, delay: i * stagger, easing: EASE, fill: "forwards" },
+              )
+              .finished.catch(() => {});
+          }),
+        );
+      }
+
+      await loading;
+      const fresh = items.map(buildItem);
+      if (!reduced) fresh.forEach((li) => (li.style.opacity = "0"));
+      gallery.replaceChildren(...fresh);
+      scene.dispatchEvent(new Event("constellation:refresh"));
+      if (reduced) return;
+
+      await nextFrames();
+      const target = centerOf(node.getBoundingClientRect());
+      const stagger = fresh.length > 1 ? Math.min(20, 100 / (fresh.length - 1)) : 0;
+      await Promise.all(
+        fresh.map((li, i) => {
+          const to = centerOf(li.getBoundingClientRect());
+          const dx = target.x - to.x;
+          const dy = target.y - to.y;
+          const animation = li.animate(
+            [
+              { translate: `${dx}px ${dy}px`, scale: 0.15, opacity: 0 },
+              { translate: "0 0", scale: 1, opacity: 1 },
+            ],
+            { duration: REVEAL_MS - 100, delay: i * stagger, easing: EASE, fill: "both" },
+          );
+          return animation.finished
+            .catch(() => {})
+            .then(() => {
+              li.style.opacity = "";
+              animation.cancel();
+            });
+        }),
+      );
+    };
+
+    let busy = false;
+    let pending: SceneImage[] | null = null;
+    let shown: SceneImage[] = defaultScene;
+
+    const request = async (items: SceneImage[]) => {
+      if (busy) {
+        pending = items;
+        return;
+      }
+      busy = true;
+      let next: SceneImage[] | null = items;
+      while (next) {
+        if (next !== shown) {
+          shown = next;
+          await swap(next);
+        }
+        next = pending;
+        pending = null;
+      }
+      busy = false;
+    };
+
+    triggers.forEach((trigger) => {
+      const items = JSON.parse(trigger.dataset.scene ?? "[]") as SceneImage[];
+      trigger.addEventListener("click", () => {
+        const wasActive = trigger.getAttribute("aria-pressed") === "true";
+        triggers.forEach((other) => other.setAttribute("aria-pressed", String(other === trigger && !wasActive)));
+        request(wasActive ? defaultScene : items);
+      });
     });
   }
-</script>
-<script>
-  import { bindTypewriterSequence } from "../scripts/typewriter";
 
-  bindTypewriterSequence(".services__lead, .services__title, .services__text", {
-    desktopOnly: true,
-    skipOnClick: true,
-  });
+  initServices();
+  document.addEventListener("astro:page-load", initServices);
 </script>
