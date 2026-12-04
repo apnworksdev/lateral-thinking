@@ -68,6 +68,88 @@
   }
 }
 
+/* Page transitions (ClientRouter).
+   main: sale con clip-path hacia arriba y entra desde 24px abajo.
+   menu / banner / corchetes activos: capas propias, sin animación de entrada/salida. */
+main {
+  view-transition-name: main;
+}
+
+@keyframes vt-main-out {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes vt-main-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--d-base);
+  animation-timing-function: var(--ease-inout);
+}
+
+::view-transition-old(main),
+::view-transition-new(main) {
+  mix-blend-mode: normal;
+  animation-duration: var(--d-base);
+  animation-timing-function: var(--ease-inout);
+  animation-fill-mode: both;
+}
+
+::view-transition-old(main) {
+  animation-name: vt-main-out;
+}
+
+::view-transition-new(main) {
+  animation-name: vt-main-in;
+}
+
+::view-transition-group(menu),
+::view-transition-group(banner) {
+  animation: none;
+}
+
+::view-transition-old(menu),
+::view-transition-old(banner) {
+  display: none;
+}
+
+::view-transition-new(menu),
+::view-transition-new(banner) {
+  animation: none;
+}
+
+::view-transition-group(menu-active),
+::view-transition-group(menu-active-end) {
+  animation-duration: var(--d-base);
+  animation-timing-function: var(--ease-inout);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  ::view-transition-old(main) {
+    display: none;
+  }
+}
+
 html {
   background-color: var(--color-white);
   font-family: var(--font-sans);
@@ -126,6 +208,28 @@ article.project h1.project__title {
 
 .uppercase {
   text-transform: uppercase;
+}
+
+/* Tipografía: titulares equilibrados, párrafos sin viudas. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.neu-haas-display {
+  text-wrap: balance;
+}
+
+p,
+blockquote {
+  text-wrap: pretty;
+}
+
+/* Los títulos de work comparten wrap entre lista y ficha (VT): no se equilibran. */
+.work__title,
+.project__title {
+  text-wrap: wrap;
 }
 
 .bull-5-mono {

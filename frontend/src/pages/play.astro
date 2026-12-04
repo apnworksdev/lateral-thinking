@@ -1,0 +1,16 @@
+---
+import Menu from "../components/Menu.astro";
+import Layout from "../layouts/Layout.astro";
+import "../styles/pages/play.css";
+// Placeholder del juego: el LT del menú (.menu__mark) abre esta página.
+---
+
+<Layout title="Play" description="The Lateral Thinking game is coming soon." fullBleed>
+  <Menu />
+  <section class="play">
+    <p class="play__eyebrow bull-5-mono uppercase"><span>[</span> LT <span>]</span></p>
+    <h1 class="play__title neu-haas-display neu-haas-display--lg">Coming soon</h1>
+    <p class="play__copy bull-5-mono uppercase">Something lateral is loading.</p>
+    <a class="play__back bull-5-mono uppercase" href="/">← Back to home</a>
+  </section>
+</Layout>

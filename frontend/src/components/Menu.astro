@@ -5,7 +5,7 @@ const year = new Date().getFullYear();
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 
 const toneByPath: Record<string, "white" | "grey" | "black"> = {
-  "/us": "grey",
+  "/about": "grey",
   "/services": "grey",
   "/work": "grey",
   "/archive": "black",
@@ -15,20 +15,22 @@ const tone = currentPath.startsWith("/work")
   ? "grey"
   : (toneByPath[currentPath] ?? "white");
 
+// Orden de lectura (arriba → abajo). El CSS (.menu__list: column-reverse + rotate 180°)
+// lo pinta en este orden y deja el tab en el mismo sentido: Home → … → Contact.
 const items = [
-  { href: "/contact", label: "Contact" },
-  { href: "/us", label: "Us" },
-  { href: "/services", label: "Services" },
-  { href: "/archive", label: "Archive" },
-  { href: "/work", label: "Work" },
   { href: "/", label: "Home" },
+  { href: "/work", label: "Work" },
+  { href: "/services", label: "Services" },
+  { href: "/about", label: "About" },
+  { href: "/archive", label: "Archive" },
+  { href: "/contact", label: "Contact" },
 ];
 ---
 
 <Banner tone={tone} />
 <nav class="menu bull-5-mono" data-tone={tone} aria-label="Menu">
   <div class="menu__intro">
-    <a class="menu__mark" href="/" aria-label="Lateral"></a>
+    <a class="menu__mark" href="/play" aria-label="Lateral Thinking game, coming soon"></a>
     <p class="menu__copy">© {year}</p>
   </div>
   <div class="menu__nav">

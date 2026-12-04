@@ -19,6 +19,8 @@
   color: var(--menu-text);
   transform: rotate(180deg);
   row-gap: 20px;
+  /* View Transitions: el menú no se anima con la página (ver global.css). */
+  view-transition-name: menu;
 }
 
 .menu::-webkit-scrollbar {
@@ -55,24 +57,49 @@
   color: var(--menu-muted);
 }
 
+/* Corchetes: entran desde los lados (±6px → 0) al hover/foco; el activo queda fijo. */
 .menu__bracket {
-  visibility: hidden;
+  display: inline-block;
+  opacity: 0;
+  transform: translateX(-6px);
   color: var(--menu-muted);
+  transition:
+    opacity var(--d-fast) var(--ease-soft),
+    transform var(--d-fast) var(--ease-soft),
+    color var(--d-fast) var(--ease-soft);
 }
 
-.menu__list a[aria-current="page"] .menu__bracket {
-  visibility: visible;
+.menu__bracket:last-child {
+  transform: translateX(6px);
+}
+
+/* Corchetes del activo: se deslizan al nuevo ítem en la VT (nombres únicos por par). */
+.menu__list a[aria-current="page"] .menu__bracket:first-child {
+  view-transition-name: menu-active;
+}
+
+.menu__list a[aria-current="page"] .menu__bracket:last-child {
+  view-transition-name: menu-active-end;
+}
+
+.menu__list a[aria-current="page"] .menu__bracket,
+.menu__list a:hover .menu__bracket,
+.menu__list a:focus-visible .menu__bracket {
+  opacity: 1;
+  transform: translateX(0);
 }
 
 /* Tease de Services en la home: los corchetes parpadean a saltos (steps), sin fades. */
 @keyframes menu-bracket-tease {
   0%,
   49.99% {
-    visibility: visible;
+    opacity: 1;
+    transform: translateX(0);
   }
   50%,
   100% {
-    visibility: hidden;
+    opacity: 0;
+    transform: translateX(0);
   }
 }
 
@@ -83,13 +110,14 @@
 /* Hover: el parpadeo se detiene y los corchetes quedan fijos. */
 .menu__list a.is-teasing:hover .menu__bracket {
   animation: none;
-  visibility: visible;
+  opacity: 1;
+  transform: translateX(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .menu__list a.is-teasing .menu__bracket {
     animation: none;
-    visibility: hidden;
+    opacity: 0;
   }
 }
 
@@ -103,7 +131,7 @@
 
 .menu__list a {
   color: inherit;
-  transition: color 0.3s ease;
+  transition: color var(--d-fast) var(--ease-soft);
 }
 
 .menu__list a:hover,
@@ -129,11 +157,13 @@
   justify-content: flex-end;
 }
 
+/* DOM en orden de lectura (Home → Contact). Con el menú girado 180°, column-reverse
+   deja Home arriba y Contact abajo, y el tab recorre el mismo sentido. */
 .menu__list {
   display: flex;
   flex: 1;
-  justify-content: flex-end;
-  flex-direction: column;
+  justify-content: flex-start;
+  flex-direction: column-reverse;
   align-items: center;
   gap: 0px;
   margin: 0;
@@ -141,22 +171,35 @@
   list-style: none;
 }
 
+/* El mask va en ::before para que el outline de foco (en el <a>) no quede recortado. */
 .menu__mark,
 .menu__brand {
+  position: relative;
   display: block;
-  background-color: var(--menu-muted);
   transform: rotate(180deg);
+}
+
+.menu__mark::before,
+.menu__brand::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--menu-muted);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
   -webkit-mask-size: contain;
   mask-size: contain;
+  transition: background-color var(--d-fast) var(--ease-soft);
 }
 
 .menu__mark {
   width: 16px;
   height: 19px;
+}
+
+.menu__mark::before {
   -webkit-mask-image: url("/logos/mark.svg");
   mask-image: url("/logos/mark.svg");
 }
@@ -164,8 +207,29 @@
 .menu__brand {
   width: 14px;
   height: 68px;
+}
+
+.menu__brand::before {
   -webkit-mask-image: url("/logos/logo.svg");
   mask-image: url("/logos/logo.svg");
+}
+
+.menu__mark:hover::before,
+.menu__brand:hover::before {
+  background-color: var(--menu-active);
+}
+
+/* Foco visible en todo lo clicable del menú. */
+.menu__list a:focus-visible,
+.menu__mark:focus-visible,
+.menu__brand:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+.menu__mark:focus-visible,
+.menu__brand:focus-visible {
+  outline-color: var(--menu-active);
 }
 
 .banner {
@@ -183,6 +247,7 @@
   pointer-events: none;
   --menu-text: #8b8d8c;
   color: var(--menu-text);
+  view-transition-name: banner;
 }
 
 .banner[data-tone="white"] {

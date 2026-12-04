@@ -40,7 +40,7 @@
 
 .work__filters button {
   cursor: pointer;
-  transition: color 0.3s ease;
+  transition: color var(--d-fast) var(--ease-soft);
 }
 
 .work__filters button:hover,
@@ -75,7 +75,7 @@
 }
 
 .work__list li a span {
-  transition: color 0.3s ease;
+  transition: color var(--d-fast) var(--ease-soft);
 }
 
 .work__list li a:hover .work__title,
@@ -87,11 +87,11 @@
 
 .work__list li.is-chosen .work__title,
 .work__list li.is-chosen .work__title span {
-  transition: color 0.7s ease;
+  transition: color 0.7s var(--ease-soft);
 }
 
 .work__list li {
-  transition: opacity 0.8s ease;
+  transition: opacity 0.8s var(--ease-inout);
 }
 
 .work__list.is-departing li:not(.is-chosen) {
@@ -198,7 +198,7 @@
 .project__intro,
 .project__gallery,
 .project__long {
-  transition: opacity 0.7s ease;
+  transition: opacity 0.7s var(--ease-inout);
 }
 
 .project--hold .project__intro,

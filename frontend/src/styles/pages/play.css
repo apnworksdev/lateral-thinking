@@ -1,0 +1,49 @@
+html:has(.play) {
+  background-color: var(--color-black);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.play {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 20px;
+  min-height: 100dvh;
+  padding: 40px 160px 40px 60px;
+  color: var(--color-white);
+}
+
+.play__eyebrow,
+.play__copy {
+  margin: 0;
+  color: var(--color-grey-dark);
+}
+
+.play__title {
+  margin: 0;
+  color: var(--color-white);
+  text-wrap: balance;
+}
+
+.play__back {
+  color: var(--color-white);
+  text-decoration: none;
+  transition: color var(--d-fast) var(--ease-soft);
+}
+
+.play__back:hover {
+  color: var(--color-grey-dark);
+}
+
+.play__back:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (max-width: 1023px) {
+  .play {
+    padding: 20px 55px 20px 35px;
+  }
+}
