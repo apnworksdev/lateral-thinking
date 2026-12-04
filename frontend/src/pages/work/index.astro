@@ -7,7 +7,6 @@ import "../../styles/pages/work.css";
 // El hover de los filtros se incrusta con esta página.
 
 const projects = await getProjects();
-const listed = Array.from({ length: 4 }, () => projects).flat();
 const categories = [
   ...new Map(
     projects
@@ -41,23 +40,21 @@ const categories = [
   }
   <section class="work">
     {
-      listed.length > 0 ? (
+      projects.length > 0 ? (
         <ul class="work__list">
-          {listed.map((project, index) => {
+          {projects.map((project) => {
             const slugs = (project.categories ?? [])
               .map((category) => category.slug)
               .filter(Boolean)
               .join(" ");
             const vtName = projectTransitionName(project.slug);
-            // La lista se repite; solo la primera copia lleva el nombre (debe ser único en la página).
-            const first = index < projects.length;
             return (
               <li data-categories={slugs}>
                 <a href={`/work/${project.slug}`}>
                   <span
                     class="work__title  neu-haas-display neu-haas-display--lg"
                     data-vt={vtName}
-                    style={first && vtName ? `view-transition-name: ${vtName}` : undefined}
+                    style={vtName ? `view-transition-name: ${vtName}` : undefined}
                   >{project.client && <><span class="work__bracket">[</span>{project.client}<span class="work__bracket">]</span>{" "}</>}{project.title}</span>
                 </a>
               </li>
