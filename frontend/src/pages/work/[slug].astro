@@ -178,16 +178,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
           <span
             class="project__next-title neu-haas-display neu-haas-display--lg"
             data-vt={projectTransitionName(nav.next.slug)}
-          >
-            {nav.next.client && (
-              <>
-                <span class="work__bracket">[</span>
-                {nav.next.client}
-                <span class="work__bracket">]</span>{" "}
-              </>
-            )}
-            {nav.next.title}
-          </span>
+          >{nav.next.client && <><span class="work__bracket">[</span>{nav.next.client}<span class="work__bracket">]</span>{" "}</>}{nav.next.title}</span>
           {nextCover && (
             <img class="project__next-image" src={nextCover} alt="" loading="lazy" decoding="async" />
           )}
