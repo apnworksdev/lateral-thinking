@@ -19,7 +19,7 @@
 .us__lines {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 1;
   width: 100%;
   height: 100%;
   overflow: visible;
@@ -33,7 +33,7 @@
 
 .us__node {
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   left: 8%;
   top: 52%;
   width: 78px;
