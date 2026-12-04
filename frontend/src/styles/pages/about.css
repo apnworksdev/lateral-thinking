@@ -456,7 +456,7 @@ html:not(.intro-open) .intro {
 }
 
 .intro .us__gallery li {
-  z-index: 20;
+  z-index: 200;
   will-change: transform, opacity;
 }
 

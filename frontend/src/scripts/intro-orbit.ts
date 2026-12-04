@@ -19,10 +19,12 @@ const FOLLOW_START = 1600;
 
 /** Separación al seguir el ratón (1 = misma que en reposo). */
 const SPREAD = 0.85;
-/** Giro lento de la formación alrededor del cursor (rad/s): van pasando distintas fotos debajo. */
+/** Giro lento de la formación alrededor del cursor (rad/s). */
 const DRIFT_SPEED = 0.35;
-const HOVER_LERP = 0.12;
-const HOVER_GROW = 0.25;
+/** Radio de influencia del ratón para el grow por zona (px). */
+const PROX_RADIUS = 320;
+const PROX_LERP = 0.14;
+const PROX_GROW = 0.32;
 const LINE_OPACITY = 0.5;
 const SCREEN_MARGIN = 48;
 
@@ -46,7 +48,8 @@ type Item = {
   w: number;
   h: number;
   order: number;
-  hover: number;
+  /** 0–1 suavizado: cercanía al ratón (grow + z-index continuo). */
+  prox: number;
   drawn: number;
 };
 
@@ -135,7 +138,7 @@ export function initIntro(intro: HTMLElement) {
       w: 0,
       h: 0,
       order: index,
-      hover: 0,
+      prox: 0,
       drawn: 1,
     };
   });
@@ -405,31 +408,24 @@ export function initIntro(intro: HTMLElement) {
         renderLine(item, lineP, 1);
       });
 
-      let hit = -1;
-      if (finePointer && pointerX !== null && pointerY !== null) {
-        let best = Infinity;
-        items.forEach((item, index) => {
-          if (appears[index] < 0.5) return;
-          const hw = (item.w * item.drawn) / 2;
-          const hh = (item.h * item.drawn) / 2;
+      // Grow por zona: cuanto más cerca del ratón, más grande (varias a la vez).
+      // z-index continuo según prox → sin saltos al cruzarse.
+      const proxK = 1 - Math.pow(1 - PROX_LERP, frames);
+      items.forEach((item, index) => {
+        let targetProx = 0;
+        if (finePointer && pointerX !== null && pointerY !== null && appears[index] > 0.4) {
           const dx = pointerX - item.curX;
           const dy = pointerY - item.curY;
-          if (Math.abs(dx) > hw || Math.abs(dy) > hh) return;
-          const d = dx * dx + dy * dy;
-          if (d < best) {
-            best = d;
-            hit = index;
-          }
-        });
-      }
-
-      const hoverK = 1 - Math.pow(1 - HOVER_LERP, frames);
-      items.forEach((item, index) => {
-        item.hover = lerp(item.hover, index === hit ? 1 : 0, hoverK);
-        const scale = item.drawn * (1 + HOVER_GROW * item.hover);
+          const dist = Math.hypot(dx, dy);
+          const raw = clamp(1 - dist / PROX_RADIUS, 0, 1);
+          // Curva suave: las de la zona del cursor crecen más, sin on/off seco.
+          targetProx = raw * raw * (3 - 2 * raw);
+        }
+        item.prox = lerp(item.prox, targetProx, proxK);
+        const scale = item.drawn * (1 + PROX_GROW * item.prox);
         writeItem(item, scale, appears[index]);
-        // Siempre por encima del logo (z-index 5): nunca pasan por debajo.
-        item.el.style.zIndex = index === hit ? "40" : String(20 + index);
+        // z continuo por proximidad (+ índice estable): sin saltos al cruzarse; siempre > logo.
+        item.el.style.zIndex = String(Math.round(200 + item.prox * 400 + index));
       });
     });
 
