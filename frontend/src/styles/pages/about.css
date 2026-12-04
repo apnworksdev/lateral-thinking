@@ -404,7 +404,8 @@ html:not(.intro-open) .intro {
 
 .intro .us__node {
   position: fixed;
-  z-index: 13;
+  /* Por debajo de las fotos (ellas ≥ 20) para que al pasar cerca no lo tapen al revés. */
+  z-index: 5;
   left: 50%;
   top: 50%;
   display: flex;
@@ -455,6 +456,7 @@ html:not(.intro-open) .intro {
 }
 
 .intro .us__gallery li {
+  z-index: 20;
   will-change: transform, opacity;
 }
 

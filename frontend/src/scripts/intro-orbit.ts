@@ -411,7 +411,8 @@ export function initIntro(intro: HTMLElement) {
         item.hover = lerp(item.hover, index === hit ? 1 : 0, hoverK);
         const scale = item.drawn * (1 + HOVER_GROW * item.hover);
         writeItem(item, scale, appears[index]);
-        item.el.style.zIndex = index === hit ? "40" : String(3 + index);
+        // Siempre por encima del logo (z-index 5): nunca pasan por debajo.
+        item.el.style.zIndex = index === hit ? "40" : String(20 + index);
       });
     });
 
