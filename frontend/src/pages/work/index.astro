@@ -19,25 +19,27 @@ const categories = [
 
 <Layout title="Work" fullBleed>
   <Menu />
-  {
-    categories.length > 0 && (
-      <div class="work__filters bull-5-mono" role="group" aria-label="Categorías">
-        <span class="work__filters-label"><span>[</span>filters<span>]</span></span>
-        <button type="button" data-filter="all" aria-pressed="true">
-          <span class="work__filters-bracket">[</span>
-          All
-          <span class="work__filters-bracket">]</span>
-        </button>
-        {categories.map((category) => (
-          <button type="button" data-filter={category.slug} aria-pressed="false">
+  <div class="work__filters bull-5-mono" role="group" aria-label="Categorías">
+    {
+      categories.length > 0 && (
+        <>
+          <span class="work__filters-label"><span>[</span>filters<span>]</span></span>
+          <button type="button" data-filter="all" aria-pressed="true">
             <span class="work__filters-bracket">[</span>
-            {category.title}
+            All
             <span class="work__filters-bracket">]</span>
           </button>
-        ))}
-      </div>
-    )
-  }
+          {categories.map((category) => (
+            <button type="button" data-filter={category.slug} aria-pressed="false">
+              <span class="work__filters-bracket">[</span>
+              {category.title}
+              <span class="work__filters-bracket">]</span>
+            </button>
+          ))}
+        </>
+      )
+    }
+  </div>
   <section class="work">
     {
       projects.length > 0 ? (

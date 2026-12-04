@@ -19,6 +19,8 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   transform: rotate(180deg);
+  /* Misma capa VT que .project__chrome: filters ↔ All work / Next. */
+  view-transition-name: work-rail;
 }
 
 .work__filters::-webkit-scrollbar {
@@ -210,12 +212,6 @@
   opacity: 0;
 }
 
-html:has(.project--hold) .project__chrome {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.7s var(--ease-inout);
-}
-
 /* Salida hacia el siguiente: el contenido e imagen se funden; el next-title queda para la VT. */
 .project.is-departing .project__header,
 .project.is-departing .project__intro,
@@ -226,12 +222,6 @@ html:has(.project--hold) .project__chrome {
   opacity: 0;
   transition: opacity 0.8s var(--ease-inout);
   pointer-events: none;
-}
-
-html:has(.project.is-departing) .project__chrome {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.8s var(--ease-inout);
 }
 
 .project__intro {
@@ -634,6 +624,22 @@ html.project-viewer-open body {
   color: var(--menu-muted, #8b8d8c);
   transform: rotate(180deg);
   pointer-events: none;
+  view-transition-name: work-rail;
+}
+
+/* Fundido suave del contenido de la franja (filters ↔ chrome). */
+::view-transition-group(work-rail) {
+  z-index: 6;
+  animation-duration: var(--d-base);
+  animation-timing-function: var(--ease-inout);
+}
+
+::view-transition-old(work-rail),
+::view-transition-new(work-rail) {
+  height: 100%;
+  mix-blend-mode: normal;
+  animation-duration: var(--d-base);
+  animation-timing-function: var(--ease-inout);
 }
 
 .project__chrome::-webkit-scrollbar {
