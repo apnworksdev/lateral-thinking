@@ -19,8 +19,9 @@ const FOLLOW_START = 1600;
 
 /** Separación al seguir el ratón (1 = misma que en reposo). */
 const SPREAD = 0.85;
-/** Giro lento de la formación alrededor del cursor (rad/s). */
+/** Giro lento de la formación (rad/s); se atenúa si el ratón está quieto. */
 const DRIFT_SPEED = 0.35;
+const STILL_AFTER_MS = 180;
 /** Radio de influencia del ratón para el grow por zona (px). */
 const PROX_RADIUS = 320;
 const PROX_LERP = 0.14;
@@ -148,7 +149,11 @@ export function initIntro(intro: HTMLElement) {
   let canExit = false;
   let pointerX: number | null = null;
   let pointerY: number | null = null;
+  let lastPointerX: number | null = null;
+  let lastPointerY: number | null = null;
+  let stillMs = 0;
   let drift = 0;
+  let driftMul = 1;
 
   const lineDuration = Math.max(
     400,
@@ -378,7 +383,24 @@ export function initIntro(intro: HTMLElement) {
       const follow = t >= FOLLOW_START && pointerX !== null && pointerY !== null;
       const maxX = window.innerWidth - SCREEN_MARGIN;
       const maxY = window.innerHeight - SCREEN_MARGIN;
-      if (follow) drift += dt * DRIFT_SPEED;
+
+      if (follow) {
+        const moved =
+          lastPointerX === null ||
+          Math.hypot(pointerX - lastPointerX, pointerY - (lastPointerY ?? pointerY)) > 1.5;
+        if (moved) {
+          stillMs = 0;
+          driftMul = lerp(driftMul, 1, 1 - Math.pow(0.85, frames));
+        } else {
+          stillMs += dt * 1000;
+          // Ratón parado: frena el drift y las fotos asientan en su sitio.
+          const stillT = clamp((stillMs - STILL_AFTER_MS) / 400, 0, 1);
+          driftMul = lerp(driftMul, 1 - stillT, 1 - Math.pow(0.9, frames));
+        }
+        lastPointerX = pointerX;
+        lastPointerY = pointerY;
+        drift += dt * DRIFT_SPEED * driftMul;
+      }
 
       const appears: number[] = [];
       items.forEach((item, index) => {
@@ -399,7 +421,9 @@ export function initIntro(intro: HTMLElement) {
           targetX = clamp(pointerX + rx, SCREEN_MARGIN, maxX);
           targetY = clamp(pointerY + ry, SCREEN_MARGIN, maxY);
         }
-        const k = 1 - Math.pow(1 - item.lag, frames);
+        // Parado: lag más alto para que asienten rápido y no "respiren".
+        const settleLag = follow && stillMs > STILL_AFTER_MS ? Math.min(0.28, item.lag * 2.2) : item.lag;
+        const k = 1 - Math.pow(1 - settleLag, frames);
         item.curX = lerp(item.curX, targetX, k);
         item.curY = lerp(item.curY, targetY, k);
 
