@@ -12,6 +12,14 @@ function linkHref(value: string) {
 }
 
 const href = linkHref(raw);
+// Los enlaces a Google Maps (dirección de Contact) se abren en una pestaña nueva.
+const external = /^https:\/\/(www\.)?google\.com\/maps\//i.test(href);
 ---
 
-<a href={href}><slot /></a>
+{
+  external ? (
+    <a href={href} target="_blank" rel="noopener"><slot /></a>
+  ) : (
+    <a href={href}><slot /></a>
+  )
+}

@@ -1,0 +1,205 @@
+/* Contact: formulario Clients/Talent (reutiliza .us-form de about.css), Trend Report y enlace de dirección. */
+
+.home__headline a[href*="google.com/maps"] {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* Panel del formulario cubriendo la ventana (Contact no tiene columna Us). */
+.us-form--fixed {
+  position: fixed;
+  z-index: 5;
+}
+
+.us-form--fixed .us-form__panel {
+  box-sizing: border-box;
+}
+
+/* Tabs [ Clients ] [ Talent ] */
+.us-tabs {
+  display: flex;
+  gap: 24px;
+  padding-bottom: 20px;
+}
+
+.us-tabs__tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity var(--d-fast) var(--ease-soft);
+}
+
+.us-tabs__tab:hover,
+.us-tabs__tab:focus-visible,
+.us-tabs__tab.is-active {
+  opacity: 1;
+}
+
+/* Paneles apilados: el activo crece de 0fr a 1fr (altura) mientras sube la opacidad. */
+.us-tabs__panels {
+  display: flex;
+  flex-direction: column;
+}
+
+.us-tabs__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--d-fast) var(--ease-soft),
+    opacity var(--d-fast) var(--ease-soft),
+    visibility 0s linear var(--d-fast);
+}
+
+.us-tabs__panel.is-active {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    grid-template-rows var(--d-fast) var(--ease-soft),
+    opacity var(--d-fast) var(--ease-soft),
+    visibility 0s;
+}
+
+.us-tabs__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Acciones inferiores de Contact: abrir formulario + Trend Report. */
+.contact-extras {
+  position: fixed;
+  z-index: 1;
+  right: 70px;
+  bottom: 40px;
+  left: 70px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  color: var(--color-white);
+  pointer-events: none;
+}
+
+.contact-extras > * {
+  pointer-events: auto;
+}
+
+.contact-extras__open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.contact-extras__open:hover {
+  text-decoration: underline;
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 360px);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.trend__title,
+.trend__status {
+  margin: 0;
+}
+
+.trend__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.trend__field {
+  flex: 1;
+}
+
+.trend__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.trend input[type="email"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-white);
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-white);
+  caret-color: var(--color-white);
+  font-size: var(--font-bull-size-sm);
+  text-transform: uppercase;
+}
+
+.trend input[type="email"]::placeholder {
+  color: var(--color-white);
+  opacity: 0.7;
+}
+
+.trend__submit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trend__submit:hover {
+  text-decoration: underline;
+}
+
+.trend__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.trend__consent input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--color-white);
+}
+
+@media (max-width: 1023px) {
+  .contact-extras {
+    right: 35px;
+    bottom: 24px;
+    left: 35px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}

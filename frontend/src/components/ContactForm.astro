@@ -2,12 +2,14 @@
 interface Props {
   title?: string;
   sanity?: string;
+  /** Contact: el panel cubre la ventana (fixed) en lugar de anclarse a la columna de Us. */
+  fixed?: boolean;
 }
 
-const { title, sanity } = Astro.props;
+const { title, sanity, fixed = false } = Astro.props;
 ---
 
-<div class="us-form" data-us-form hidden>
+<div class:list={["us-form", fixed && "us-form--fixed"]} data-us-form hidden>
   <div class="us-form__panel">
     <button type="button" class="us-form__back bull-5-mono bull-5-mono--sm" data-close-form>
       [X] BACK
@@ -17,39 +19,131 @@ const { title, sanity } = Astro.props;
         {title}
       </h2>
     )}
-    <form class="us-form__fields" data-contact-form>
-      <label class="us-form__field">
-        <span class="bull-5-mono bull-5-mono--sm">Name</span>
-        <input name="name" type="text" autocomplete="name" required />
-      </label>
-      <label class="us-form__field">
-        <span class="bull-5-mono bull-5-mono--sm">Company</span>
-        <input name="company" type="text" autocomplete="organization" />
-      </label>
-      <label class="us-form__field">
-        <span class="bull-5-mono bull-5-mono--sm">Email</span>
-        <input name="email" type="email" autocomplete="email" required />
-      </label>
-      <label class="us-form__field">
-        <span class="bull-5-mono bull-5-mono--sm">What are you looking for?</span>
-        <input name="lookingFor" type="text" />
-      </label>
-      <label class="us-form__field">
-        <span class="bull-5-mono bull-5-mono--sm">Where is it happening?</span>
-        <input name="where" type="text" />
-      </label>
-      <label class="us-form__field">
-        <span class="bull-5-mono bull-5-mono--sm">Tell us about your project</span>
-        <textarea name="project" rows="5" required></textarea>
-      </label>
-      <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
-      <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status hidden></p>
-    </form>
+
+    <div class="us-tabs bull-5-mono" role="tablist" aria-label="Contact form type">
+      <button
+        type="button"
+        role="tab"
+        id="contact-tab-clients"
+        class="us-tabs__tab is-active"
+        aria-selected="true"
+        aria-controls="contact-panel-clients"
+        data-tab="clients"
+      >
+        [ Clients ]
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="contact-tab-talent"
+        class="us-tabs__tab"
+        aria-selected="false"
+        aria-controls="contact-panel-talent"
+        tabindex="-1"
+        data-tab="talent"
+      >
+        [ Talent ]
+      </button>
+    </div>
+
+    <div class="us-tabs__panels">
+      <div
+        class="us-tabs__panel is-active"
+        role="tabpanel"
+        id="contact-panel-clients"
+        aria-labelledby="contact-tab-clients"
+        data-tab-panel="clients"
+      >
+        <div class="us-tabs__inner">
+          <form class="us-form__fields" data-contact-form="clients">
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Name</span>
+              <input name="name" type="text" autocomplete="name" required />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Company</span>
+              <input name="company" type="text" autocomplete="organization" />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Email</span>
+              <input name="email" type="email" autocomplete="email" required />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">What are you looking for?</span>
+              <input name="lookingFor" type="text" />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Where is it happening?</span>
+              <input name="where" type="text" />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Tell us about your project</span>
+              <textarea name="project" rows="5" required></textarea>
+            </label>
+            <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
+            <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
+          </form>
+        </div>
+      </div>
+
+      <div
+        class="us-tabs__panel"
+        role="tabpanel"
+        id="contact-panel-talent"
+        aria-labelledby="contact-tab-talent"
+        data-tab-panel="talent"
+        inert
+      >
+        <div class="us-tabs__inner">
+          <form class="us-form__fields" data-contact-form="talent">
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Name</span>
+              <input name="name" type="text" autocomplete="name" required />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Email</span>
+              <input name="email" type="email" autocomplete="email" required />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Portfolio URL</span>
+              <input name="portfolio" type="url" inputmode="url" placeholder="https://" />
+            </label>
+            <label class="us-form__field">
+              <span class="bull-5-mono bull-5-mono--sm">Message</span>
+              <textarea name="message" rows="5" required></textarea>
+            </label>
+            <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
+            <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
   import { playTypewriter } from "../scripts/typewriter";
+  import { isHubspotConfigured, submitToHubspot } from "../scripts/hubspot";
+
+  type FormKind = "clients" | "talent";
+
+  /** Campo del formulario → nombre interno de la propiedad en HubSpot. */
+  const hubspotFields: Record<FormKind, Record<string, string>> = {
+    clients: {
+      name: "firstname",
+      company: "company",
+      email: "email",
+      lookingFor: "what_are_you_looking_for",
+      where: "where_is_it_happening",
+      project: "message",
+    },
+    talent: {
+      name: "firstname",
+      email: "email",
+      message: "message",
+      portfolio: "portfolio_url",
+    },
+  };
 
   const open = () => {
     const panel = document.querySelector("[data-us-form]");
@@ -69,6 +163,23 @@ const { title, sanity } = Astro.props;
     panel.hidden = true;
   };
 
+  function selectTab(tablist: Element, kind: string, focus = false) {
+    const root = tablist.closest("[data-us-form]");
+    if (!root) return;
+    root.querySelectorAll<HTMLElement>("[data-tab]").forEach((tab) => {
+      const active = tab.dataset.tab === kind;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active && focus) tab.focus();
+    });
+    root.querySelectorAll<HTMLElement>("[data-tab-panel]").forEach((panel) => {
+      const active = panel.dataset.tabPanel === kind;
+      panel.classList.toggle("is-active", active);
+      panel.toggleAttribute("inert", !active);
+    });
+  }
+
   if (document.documentElement.dataset.contactForm !== "true") {
     document.documentElement.dataset.contactForm = "true";
 
@@ -80,43 +191,76 @@ const { title, sanity } = Astro.props;
         open();
       }
       if (target.closest("[data-close-form]")) close();
+
+      const tab = target.closest<HTMLElement>("[data-tab]");
+      const tablist = tab?.closest(".us-tabs");
+      if (tab && tablist && tab.dataset.tab) selectTab(tablist, tab.dataset.tab);
     });
 
     window.addEventListener("keydown", (event) => {
       if (event.key === "Escape") close();
+
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || !target.matches("[data-tab]")) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const tablist = target.closest(".us-tabs");
+      if (!tablist) return;
+      const tabs = Array.from(tablist.querySelectorAll<HTMLElement>("[data-tab]"));
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      const next = tabs[(tabs.indexOf(target) + step + tabs.length) % tabs.length];
+      if (next?.dataset.tab) selectTab(tablist, next.dataset.tab, true);
     });
   }
 
-  function bindContactForm() {
-    const form = document.querySelector("[data-contact-form]");
-    const status = document.querySelector("[data-form-status]");
-    if (!(form instanceof HTMLFormElement) || form.dataset.bound === "true") return;
-    form.dataset.bound = "true";
+  async function sendClientsFallback(data: Record<string, FormDataEntryValue>) {
+    const response = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return response.ok;
+  }
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!(status instanceof HTMLElement)) return;
+  function bindContactForms() {
+    document.querySelectorAll<HTMLFormElement>("form[data-contact-form]").forEach((form) => {
+      if (form.dataset.bound === "true") return;
+      form.dataset.bound = "true";
 
-      const data = Object.fromEntries(new FormData(form));
-      status.hidden = false;
-      status.textContent = "Sending…";
+      const kind = form.dataset.contactForm as FormKind;
+      const status = form.querySelector<HTMLElement>("[data-form-status]");
 
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!status) return;
+
+        const data = Object.fromEntries(new FormData(form)) as Record<string, FormDataEntryValue>;
+        status.hidden = false;
+        status.textContent = "Sending…";
+
+        let ok = false;
+        if (isHubspotConfigured(kind)) {
+          const fields: Record<string, string> = {};
+          for (const [key, hubspotName] of Object.entries(hubspotFields[kind])) {
+            const value = data[key];
+            if (typeof value === "string") fields[hubspotName] = value;
+          }
+          ok = await submitToHubspot(kind, fields);
+        } else if (kind === "clients") {
+          // Sin PUBLIC_HUBSPOT_* configuradas: ruta legacy del servidor.
+          ok = await sendClientsFallback(data).catch(() => false);
+        }
+
+        if (ok) {
+          form.reset();
+          status.textContent = "Thanks. We'll be in touch.";
+          return;
+        }
+
+        status.textContent = "Something went wrong. Try again.";
       });
-
-      if (response.ok) {
-        form.reset();
-        status.textContent = "Thanks. We'll be in touch.";
-        return;
-      }
-
-      status.textContent = "Something went wrong. Try again.";
     });
   }
 
-  bindContactForm();
-  document.addEventListener("astro:page-load", bindContactForm);
+  bindContactForms();
+  document.addEventListener("astro:page-load", bindContactForms);
 </script>

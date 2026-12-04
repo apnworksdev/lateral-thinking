@@ -1,12 +1,25 @@
 ---
 import type { PortableTextBlock } from "@portabletext/types";
+import ContactForm from "../components/ContactForm.astro";
 import HomePage from "../components/HomePage.astro";
 import Menu from "../components/Menu.astro";
+import TrendReportForm from "../components/TrendReportForm.astro";
 import Layout from "../layouts/Layout.astro";
-import { getContactPage } from "../utils/sanity";
+import { linkAddressToMaps } from "../utils/maps";
+import { getContactPage, getUsPage } from "../utils/sanity";
 import "../styles/pages/index.css";
+import "../styles/pages/about.css";
+import "../styles/pages/contact.css";
 
-const contact = await getContactPage();
+const [contact, us] = await Promise.all([getContactPage(), getUsPage()]);
+
+// Título del formulario: el de Sanity (usPage.formTitle) si existe; si no, el texto por defecto.
+const formTitle = us?.formTitle || "Have an extraordinary idea?\nLet’s make it happen.";
+
+// La dirección mostrada enlaza a Google Maps (target=_blank rel=noopener en TextLink).
+const contactWithMaps = contact
+  ? { ...contact, headline: linkAddressToMaps(contact.headline) }
+  : null;
 
 function headlineDescription(headline?: string | PortableTextBlock[]) {
   if (!headline) return undefined;
@@ -27,8 +40,17 @@ function headlineDescription(headline?: string | PortableTextBlock[]) {
 <Layout title="Contact" description={headlineDescription(contact?.headline)} fullBleed>
   <Menu />
   {
-    contact ? (
-      <HomePage home={contact} typewriterSessionKey="contact" />
+    contactWithMaps ? (
+      <>
+        <HomePage home={contactWithMaps} typewriterSessionKey="contact" />
+        <div class="contact-extras">
+          <button type="button" class="contact-extras__open bull-5-mono" data-open-form>
+            [ Have an extraordinary idea? Let’s make it happen ]
+          </button>
+          <TrendReportForm />
+        </div>
+        <ContactForm title={formTitle} fixed />
+      </>
     ) : (
       <p class="home-empty">Publica Contact en el Studio para verla aquí.</p>
     )

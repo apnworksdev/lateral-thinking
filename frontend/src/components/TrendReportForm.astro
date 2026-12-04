@@ -1,0 +1,97 @@
+---
+/**
+ * Trend Report: email + consent → HubSpot (PUBLIC_HUBSPOT_FORM_TREND).
+ * Al éxito descarga /trend-report.pdf.
+ * ASSET PENDIENTE: public/trend-report.pdf aún no existe; si da 404 se muestra un aviso
+ * en lugar de la descarga (no hace falta tocar el código cuando se suba el PDF).
+ */
+const consentText =
+  "I agree to receive the Trend Report and related communications from Lateral Thinking.";
+---
+
+<form class="trend" data-trend-form data-consent-text={consentText}>
+  <p class="trend__title bull-5-mono bull-5-mono--sm">Trend Report</p>
+  <div class="trend__row">
+    <label class="trend__field">
+      <span class="trend__sr">Email</span>
+      <input
+        class="bull-5-mono"
+        name="email"
+        type="email"
+        autocomplete="email"
+        placeholder="EMAIL"
+        required
+      />
+    </label>
+    <button type="submit" class="trend__submit bull-5-mono bull-5-mono--sm">[ Download ]</button>
+  </div>
+  <label class="trend__consent bull-5-mono bull-5-mono--sm">
+    <input name="consent" type="checkbox" required />
+    <span>{consentText}</span>
+  </label>
+  <p class="trend__status bull-5-mono bull-5-mono--sm" data-trend-status role="status" hidden></p>
+</form>
+
+<script>
+  import { isHubspotConfigured, submitToHubspot } from "../scripts/hubspot";
+
+  const PDF_URL = "/trend-report.pdf";
+
+  async function pdfAvailable() {
+    try {
+      const response = await fetch(PDF_URL, { method: "HEAD" });
+      const type = response.headers.get("content-type") ?? "";
+      return response.ok && type.includes("pdf");
+    } catch {
+      return false;
+    }
+  }
+
+  function startDownload() {
+    const link = document.createElement("a");
+    link.href = PDF_URL;
+    link.download = "trend-report.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function bindTrendForm() {
+    const form = document.querySelector("form[data-trend-form]");
+    if (!(form instanceof HTMLFormElement) || form.dataset.bound === "true") return;
+    form.dataset.bound = "true";
+
+    const status = form.querySelector<HTMLElement>("[data-trend-status]");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!status) return;
+
+      status.hidden = false;
+      status.textContent = "Sending…";
+
+      const data = new FormData(form);
+      const email = String(data.get("email") ?? "");
+
+      if (
+        !isHubspotConfigured("trend") ||
+        !(await submitToHubspot("trend", { email }, { consentText: form.dataset.consentText }))
+      ) {
+        status.textContent = "Something went wrong. Try again.";
+        return;
+      }
+
+      form.reset();
+
+      if (await pdfAvailable()) {
+        startDownload();
+        status.textContent = "Thanks. Your download is starting.";
+      } else {
+        status.textContent = "Thanks. The report isn't available yet — we'll send it to your email.";
+      }
+    });
+  }
+
+  bindTrendForm();
+  document.addEventListener("astro:page-load", bindTrendForm);
+</script>
