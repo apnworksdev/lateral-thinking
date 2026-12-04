@@ -428,10 +428,12 @@ html:not(.intro-open) .intro {
 }
 
 .intro .us__node-mark--lateral {
+  /* Misma pieza y orientación que .menu__mark (el menú está a 180°, el mark también). */
   width: 42px;
   height: 50px;
   -webkit-mask-image: url("/logos/mark.svg");
   mask-image: url("/logos/mark.svg");
+  transform: rotate(180deg);
 }
 
 .intro .us__node-mark--thinker {
@@ -488,21 +490,22 @@ html:not(.intro-open) .intro {
   }
 
 
-  .intro .us__gallery li:nth-child(1) { left: 54.5%; top: 7.6%; width: 25.1%; }
-  .intro .us__gallery li:nth-child(2) { left: 85.3%; top: 9.8%; width: 19.5%; }
-  .intro .us__gallery li:nth-child(3) { left: 84%; top: 23.5%; width: 20%; }
-  .intro .us__gallery li:nth-child(4) { left: 25.2%; top: 33.6%; width: 37.7%; }
-  .intro .us__gallery li:nth-child(5) { left: 78%; top: 39%; width: 32%; z-index: 2; }
-  .intro .us__gallery li:nth-child(6) { left: 66%; top: 26%; width: 26%; }
-  .intro .us__gallery li:nth-child(7) { left: 86%; top: 40.6%; width: 25.1%; }
-  .intro .us__gallery li:nth-child(8) { left: 80%; top: 45%; width: 22%; z-index: 4; }
-  .intro .us__gallery li:nth-child(9) { left: 74.1%; top: 59.2%; width: 30.7%; }
-  .intro .us__gallery li:nth-child(10) { left: 74.1%; top: 59.2%; width: 18%; z-index: 2; }
-  .intro .us__gallery li:nth-child(11) { left: 70%; top: 67%; width: 26%; }
-  .intro .us__gallery li:nth-child(12) { left: 40.1%; top: 77%; width: 27.9%; }
-  .intro .us__gallery li:nth-child(13) { left: 73.4%; top: 76%; width: 37.7%; }
-  .intro .us__gallery li:nth-child(14) { left: 21.7%; top: 86.9%; width: 30.7%; }
-  .intro .us__gallery li:nth-child(15) { left: 75.5%; top: 92.8%; width: 37.7%; }
+  /* Móvil: también solo izquierda al aparecer (el follow del ratón/touch las mueve después). */
+  .intro .us__gallery li:nth-child(1) { left: 18%; top: 10%; width: 28%; }
+  .intro .us__gallery li:nth-child(2) { left: 36%; top: 8%; width: 22%; }
+  .intro .us__gallery li:nth-child(3) { left: 14%; top: 24%; width: 30%; }
+  .intro .us__gallery li:nth-child(4) { left: 34%; top: 22%; width: 26%; }
+  .intro .us__gallery li:nth-child(5) { left: 12%; top: 38%; width: 32%; }
+  .intro .us__gallery li:nth-child(6) { left: 38%; top: 36%; width: 24%; }
+  .intro .us__gallery li:nth-child(7) { left: 20%; top: 48%; width: 28%; }
+  .intro .us__gallery li:nth-child(8) { left: 8%; top: 56%; width: 26%; }
+  .intro .us__gallery li:nth-child(9) { left: 32%; top: 58%; width: 30%; }
+  .intro .us__gallery li:nth-child(10) { left: 16%; top: 68%; width: 22%; }
+  .intro .us__gallery li:nth-child(11) { left: 36%; top: 70%; width: 26%; }
+  .intro .us__gallery li:nth-child(12) { left: 10%; top: 80%; width: 28%; }
+  .intro .us__gallery li:nth-child(13) { left: 30%; top: 82%; width: 32%; }
+  .intro .us__gallery li:nth-child(14) { left: 18%; top: 90%; width: 26%; }
+  .intro .us__gallery li:nth-child(15) { left: 38%; top: 92%; width: 28%; }
 
   html:has(.us-form:not([hidden])) {
     overflow: hidden;
