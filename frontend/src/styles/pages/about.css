@@ -404,23 +404,46 @@ html:not(.intro-open) .intro {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  /* Opaque so lines hide behind the mark. */
+  gap: 6px;
+  width: 78px;
+  height: 78px;
+  /* Disco blanco opaco: las líneas pasan por detrás del logo. */
   background: #fff;
   border: 0;
+  border-radius: 50%;
   will-change: transform, opacity;
 }
 
+/* Misma técnica que .menu__mark: máscara SVG + color. */
 .intro .us__node-mark {
   display: block;
-  width: 62%;
-  height: 62%;
-  object-fit: contain;
+  flex: none;
+  background-color: #8b8d8c;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.intro .us__node-mark--lateral {
+  width: 42px;
+  height: 50px;
+  -webkit-mask-image: url("/logos/mark.svg");
+  mask-image: url("/logos/mark.svg");
+}
+
+.intro .us__node-mark--thinker {
+  width: 42px;
+  height: 50px;
+  -webkit-mask-image: url("/placeholders/thinker.svg");
+  mask-image: url("/placeholders/thinker.svg");
 }
 
 .intro .us__node[data-node-variant="both"] .us__node-mark {
-  width: 40%;
-  height: 40%;
+  width: 28px;
+  height: 34px;
 }
 
 .intro .us__gallery li {

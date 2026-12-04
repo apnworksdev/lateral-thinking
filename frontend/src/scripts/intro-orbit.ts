@@ -7,26 +7,29 @@ import {
   subscribeRaf,
 } from "../lib/motion";
 
-/** Fixed intro length (ms). The intro always auto-exits at this mark. */
-export const INTRO_DURATION = 3500;
+/** Mínimo de entrada (ms) antes de permitir salir con clic. Sin auto-corte. */
+export const INTRO_READY_MS = 2000;
 const EXIT_DURATION = 900;
 
-/* Timeline (ms) */
+/* Timeline (ms) — solo entrada; luego queda interactiva hasta que el usuario sale. */
 const LOGO_END = 500;
 const LINES_START = 300;
 const LINES_END = 1500;
 const LINE_STAGGER = 35;
-const ORBIT_START = 2000;
+const ORBIT_START = 1600;
 
 /* Orbit */
 const FRICTION = 0.94; // per 60fps frame
 const AMBIENT_SPEED = 0.05; // rad/s
-const IDLE_MS = 1200;
+const IDLE_MS = 1400;
 const WHEEL_IMPULSE = 0.004;
 const TOUCH_IMPULSE = 0.03;
 const MAX_VEL = 6;
-const ORBIT_KICK = 3;
-const TILT = 0;
+/** Inclinación base del plano (rad). El ratón suma ±MOUSE_TILT. */
+const TILT_BASE = 0;
+const MOUSE_TILT = (4 * Math.PI) / 180; // ±4°
+const MOUSE_SPIN = 0.004; // rad/frame en los bordes (como Mutant)
+const MOUSE_LERP = 0.05;
 
 /* Depth + hover */
 const SCALE_MIN = 0.6;
@@ -127,8 +130,7 @@ export function initIntro(intro: HTMLElement) {
   });
 
   if (!scene || !svg || !node || lis.length === 0) {
-    const timer = window.setTimeout(plainExit, INTRO_DURATION);
-    cleanups.push(() => window.clearTimeout(timer));
+    // Sin escena: no cortar solo; espera clic/tecla (plainExit ya está enlazado).
     return;
   }
 
@@ -218,11 +220,13 @@ export function initIntro(intro: HTMLElement) {
   let vel = 0;
   let ambient = 0;
   let lastInput = 0;
-  let kicked = false;
   let pointerX: number | null = null;
   let pointerY: number | null = null;
+  let mouseSpin = 0;
+  let mouseTilt = 0;
   let touchY: number | null = null;
   let clock = 0;
+  let canExit = false;
 
   const addVel = (amount: number) => {
     vel = clamp(vel + amount, -MAX_VEL, MAX_VEL);
@@ -248,12 +252,12 @@ export function initIntro(intro: HTMLElement) {
   };
 
   /** Project every item for rotation phi (billboards: translate + scale only). */
-  const project = (item: Item) => {
+  const project = (item: Item, tilt = TILT_BASE) => {
     const cos = Math.cos(phi);
     const sin = Math.sin(phi);
     const x = item.dx * cos + item.z0 * sin;
     const z = -item.dx * sin + item.z0 * cos;
-    const y = item.dy * Math.cos(TILT) - z * Math.sin(TILT);
+    const y = item.dy * Math.cos(tilt) - z * Math.sin(tilt);
     const d = clamp(z / radius, -1, 1);
     const d0 = clamp(item.z0 / radius, -1, 1);
     const scale = clamp(depthScale(d) / depthScale(d0), SCALE_MIN, SCALE_MAX);
@@ -384,10 +388,9 @@ export function initIntro(intro: HTMLElement) {
     state = "run";
 
     if (reduced) {
-      // Static composition at φ=0, no spin, no input hijack.
+      // Estática: sin giro; el usuario sale con clic/tecla.
       staticFrame();
-      const timer = window.setTimeout(plainExit, INTRO_DURATION);
-      cleanups.push(() => window.clearTimeout(timer));
+      canExit = true;
       return;
     }
 
@@ -409,7 +412,8 @@ export function initIntro(intro: HTMLElement) {
     let t0: number | null = null;
     let pendingSkip = false;
     exitRequest = () => {
-      pendingSkip = true;
+      // Solo tras la entrada: evita cortar a medias las líneas/imágenes.
+      if (canExit) pendingSkip = true;
     };
 
     const unsubscribe = subscribeRaf((time, dt) => {
@@ -422,7 +426,8 @@ export function initIntro(intro: HTMLElement) {
 
       const t = time - t0;
       clock = t;
-      if (pendingSkip || t >= INTRO_DURATION) {
+      if (t >= INTRO_READY_MS) canExit = true;
+      if (pendingSkip) {
         startExit(time);
         exitFrame(time);
         return;
@@ -432,22 +437,36 @@ export function initIntro(intro: HTMLElement) {
       const logoP = easeOutExpo(clamp(t / LOGO_END, 0, 1));
       setNode(logoP, lerp(0.8, 1, logoP));
 
-      /* Orbit: impulse at 2s, friction, ambient after idle */
-      if (t >= ORBIT_START && !kicked) {
-        kicked = true;
-        vel = clamp(vel + ORBIT_KICK, -MAX_VEL, MAX_VEL);
-        lastInput = t;
-      }
       const frames = dt * 60;
+      const orbitLive = t >= ORBIT_START;
+
+      /* Ratón: X gira (lerp), Y inclina el plano — respuesta orgánica, no 1:1. */
+      let spinTarget = 0;
+      let tiltTarget = 0;
+      if (finePointer && orbitLive && pointerX !== null && pointerY !== null) {
+        const nx = (pointerX / window.innerWidth) * 2 - 1;
+        const ny = (pointerY / window.innerHeight) * 2 - 1;
+        spinTarget = nx * MOUSE_SPIN * 60; // ~rad/s at edge
+        tiltTarget = -ny * MOUSE_TILT;
+      }
+      const mouseK = 1 - Math.pow(1 - MOUSE_LERP, frames);
+      mouseSpin = lerp(mouseSpin, spinTarget, mouseK);
+      mouseTilt = lerp(mouseTilt, tiltTarget, mouseK);
+      if (Math.abs(spinTarget) > 0.02) lastInput = t;
+
       vel *= Math.pow(FRICTION, frames);
-      const ambientTarget = t >= ORBIT_START && t - lastInput > IDLE_MS ? 1 : 0;
+      const hovering = finePointer && items.some((item) => item.hover > 0.01);
+      const ambientTarget =
+        orbitLive && t - lastInput > IDLE_MS && Math.abs(mouseSpin) < 0.02 ? 1 : 0;
       ambient = lerp(ambient, ambientTarget, 1 - Math.pow(0.95, frames));
-      phi += (vel + AMBIENT_SPEED * ambient) * dt;
+      const ambientVel = AMBIENT_SPEED * ambient * (hovering ? 0.3 : 1);
+      phi += (vel + mouseSpin + ambientVel) * dt;
+      const tilt = TILT_BASE + mouseTilt;
 
       /* Project + staged reveal */
       const appears: number[] = [];
       items.forEach((item, index) => {
-        project(item);
+        project(item, tilt);
         const local = t - LINES_START - item.order * LINE_STAGGER;
         const lineP = easeOutExpo(clamp(local / lineDuration, 0, 1));
         const appear = clamp((lineP - 0.9) / 0.1, 0, 1);
@@ -463,6 +482,7 @@ export function initIntro(intro: HTMLElement) {
         let bestZ = -Infinity;
         items.forEach((item, index) => {
           if (appears[index] < 0.5) return;
+          if (item.opacity < 0.4) return;
           const hw = (item.w * item.scale) / 2;
           const hh = (item.h * item.scale) / 2;
           if (Math.abs(px - item.x) > hw || Math.abs(py - item.y) > hh) return;

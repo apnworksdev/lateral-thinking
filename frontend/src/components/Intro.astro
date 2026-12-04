@@ -60,11 +60,12 @@ const images = (page?.images ?? []).flatMap((image) => {
         <div class="us__scene" data-us-scene>
           <svg class="us__lines" aria-hidden="true"></svg>
           <div class="us__node" data-us-node data-node-variant={nodeVariant} aria-hidden="true">
+            {/* Misma marca que .menu__mark (/logos/mark.svg), no el placeholder. */}
             {(nodeVariant === "logo" || nodeVariant === "both") && (
-              <img class="us__node-mark" src="/placeholders/logo.svg" alt="" />
+              <span class="us__node-mark us__node-mark--lateral"></span>
             )}
             {(nodeVariant === "thinker" || nodeVariant === "both") && (
-              <img class="us__node-mark" src="/placeholders/thinker.svg" alt="" />
+              <span class="us__node-mark us__node-mark--thinker"></span>
             )}
           </div>
           <ul class="us__gallery">

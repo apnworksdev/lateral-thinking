@@ -63,14 +63,33 @@ html:has(.home--landing) .banner {
 
 .home__logo-mark {
   display: block;
-  width: 62%;
-  height: 62%;
-  object-fit: contain;
+  flex: none;
+  background-color: #8b8d8c;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.home__logo-mark--lateral {
+  width: 34px;
+  height: 40px;
+  -webkit-mask-image: url("/logos/mark.svg");
+  mask-image: url("/logos/mark.svg");
+}
+
+.home__logo-mark--thinker {
+  width: 34px;
+  height: 40px;
+  -webkit-mask-image: url("/placeholders/thinker.svg");
+  mask-image: url("/placeholders/thinker.svg");
 }
 
 .home__logo[data-node-variant="both"] .home__logo-mark {
-  width: 40%;
-  height: 40%;
+  width: 24px;
+  height: 28px;
 }
 
 

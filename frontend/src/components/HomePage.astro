@@ -141,10 +141,10 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
     landing && (
       <div class="home__logo" data-home-logo data-node-variant={nodeVariant} aria-hidden="true">
         {(nodeVariant === "logo" || nodeVariant === "both") && (
-          <img class="home__logo-mark" src="/placeholders/logo.svg" alt="" />
+          <span class="home__logo-mark home__logo-mark--lateral"></span>
         )}
         {(nodeVariant === "thinker" || nodeVariant === "both") && (
-          <img class="home__logo-mark" src="/placeholders/thinker.svg" alt="" />
+          <span class="home__logo-mark home__logo-mark--thinker"></span>
         )}
       </div>
     )
