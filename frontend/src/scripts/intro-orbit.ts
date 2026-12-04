@@ -17,8 +17,10 @@ const LINES_END = 1500;
 const LINE_STAGGER = 35;
 const FOLLOW_START = 1600;
 
-/** Cuánto se conserva el offset relativo al seguir el ratón (1 = misma separación que en reposo). */
+/** Separación al seguir el ratón (1 = misma que en reposo). */
 const SPREAD = 0.85;
+/** Giro lento de la formación alrededor del cursor (rad/s): van pasando distintas fotos debajo. */
+const DRIFT_SPEED = 0.35;
 const HOVER_LERP = 0.12;
 const HOVER_GROW = 0.25;
 const LINE_OPACITY = 0.5;
@@ -36,8 +38,11 @@ type Item = {
   /** Posición actual en viewport. */
   curX: number;
   curY: number;
-  /** Velocidad de seguimiento propia (más fluido, no en bloque). */
+  /** Velocidad de seguimiento (unas rápidas, otras lentas). */
   lag: number;
+  /** Fase / ritmo propios en el giro alrededor del cursor. */
+  phase: number;
+  spin: number;
   w: number;
   h: number;
   order: number;
@@ -112,6 +117,7 @@ export function initIntro(intro: HTMLElement) {
   const items: Item[] = lis.map((el, index) => {
     const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
     svg.appendChild(line);
+    const n = lis.length || 1;
     return {
       el,
       line,
@@ -121,7 +127,11 @@ export function initIntro(intro: HTMLElement) {
       oy: 0,
       curX: 0,
       curY: 0,
-      lag: 0.05 + (index % 7) * 0.018,
+      // Rango amplio: unas casi pegan al ratón, otras van muy retrasadas.
+      lag: 0.03 + (index % 5) * 0.012 + (index % 3) * 0.028,
+      phase: (index / n) * Math.PI * 2,
+      // Ritmo de órbita distinto por imagen (± alrededor del drift global).
+      spin: 0.65 + (index % 4) * 0.22,
       w: 0,
       h: 0,
       order: index,
@@ -135,6 +145,7 @@ export function initIntro(intro: HTMLElement) {
   let canExit = false;
   let pointerX: number | null = null;
   let pointerY: number | null = null;
+  let drift = 0;
 
   const lineDuration = Math.max(
     400,
@@ -364,6 +375,7 @@ export function initIntro(intro: HTMLElement) {
       const follow = t >= FOLLOW_START && pointerX !== null && pointerY !== null;
       const maxX = window.innerWidth - SCREEN_MARGIN;
       const maxY = window.innerHeight - SCREEN_MARGIN;
+      if (follow) drift += dt * DRIFT_SPEED;
 
       const appears: number[] = [];
       items.forEach((item, index) => {
@@ -375,9 +387,14 @@ export function initIntro(intro: HTMLElement) {
         let targetX = item.restX;
         let targetY = item.restY;
         if (follow) {
-          // Cada una persigue al ratón con su offset (no masa rígida) y su propio lag.
-          targetX = clamp(pointerX + item.ox * SPREAD, SCREEN_MARGIN, maxX);
-          targetY = clamp(pointerY + item.oy * SPREAD, SCREEN_MARGIN, maxY);
+          // Offset rotado: la formación gira despacio → distintas fotos pasan bajo el cursor.
+          const ang = drift * item.spin + item.phase;
+          const cos = Math.cos(ang);
+          const sin = Math.sin(ang);
+          const rx = (item.ox * cos - item.oy * sin) * SPREAD;
+          const ry = (item.ox * sin + item.oy * cos) * SPREAD;
+          targetX = clamp(pointerX + rx, SCREEN_MARGIN, maxX);
+          targetY = clamp(pointerY + ry, SCREEN_MARGIN, maxY);
         }
         const k = 1 - Math.pow(1 - item.lag, frames);
         item.curX = lerp(item.curX, targetX, k);
