@@ -702,6 +702,7 @@ html.project-viewer-open body {
   row-gap: 20px;
   box-sizing: border-box;
   width: 100%;
+  /* Mismo padding horizontal que .project__header para que title y next-title midan igual. */
   padding: 150px 70px 37px 60px;
   color: var(--color-gray-text);
   text-decoration: none;
@@ -727,6 +728,7 @@ html.project-viewer-open body {
   grid-area: copy;
   min-width: 0;
   color: inherit;
+  margin-top: 4px;
 }
 
 .project__next-copy a {
