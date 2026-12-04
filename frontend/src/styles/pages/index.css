@@ -37,7 +37,40 @@ html:has(.home--landing) .banner {
   width: 35vw;
   max-width: 800px;
   margin: 0 auto;
-  row-gap: 30px;
+  /* Ritmo vertical único: headline → meta (row-gap) y secondary ↔ highlight (gap del meta). */
+  --home-gap-block: 30px;
+  --home-gap-meta: 20px;
+  row-gap: var(--home-gap-block);
+}
+
+/* Marca de la home: destino del FLIP del intro ([data-home-logo]). Arriba al centro, fuera del bloque de texto. */
+.home__logo {
+  position: absolute;
+  z-index: 1;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 64px;
+  height: 64px;
+  /* Mismo fondo opaco que el nodo del intro para que el FLIP encaje sin salto. */
+  background: var(--color-white);
+  pointer-events: none;
+}
+
+.home__logo-mark {
+  display: block;
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+}
+
+.home__logo[data-node-variant="both"] .home__logo-mark {
+  width: 40%;
+  height: 40%;
 }
 
 
@@ -46,6 +79,8 @@ html:has(.home--landing) .banner {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
+  gap: var(--home-gap-meta);
+  margin: 0;
   color: var(--color-white);
   text-transform: uppercase;
 }
@@ -57,8 +92,17 @@ html:has(.home--landing) .banner {
 }
 
 .home__headline {
+  margin: 0;
   color: var(--color-white);
   padding-right: 50px;
+}
+
+.home__headline,
+.home__secondary,
+.home__highlight {
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1;
 }
 
 .home__headline span {
@@ -91,6 +135,11 @@ html:has(.home--landing) .banner {
   background-color: transparent;
 }
 
+.home__ink {
+  display: inline;
+}
+
+/* El fondo crece con el texto: inline + clone repite padding/fondo en cada línea. */
 .home__headline.is-typing .home__ink.is-on,
 .home__secondary.is-typing .home__ink.is-on,
 .home__highlight.is-typing .home__ink.is-on {
@@ -128,7 +177,8 @@ html:has(.home--landing) .banner {
 
   .home__content {
     width: 50vw;
-    row-gap: 20px;
+    --home-gap-block: 20px;
+    --home-gap-meta: 14px;
     max-width: 600px;
   }
   
@@ -172,7 +222,14 @@ html:has(.home--landing) .banner {
     height: 100dvh;
     margin: 0 30px;
     width: auto;
-    row-gap: 10px;
+    --home-gap-block: 10px;
+    --home-gap-meta: 10px;
+  }
+
+  .home__logo {
+    top: 20px;
+    width: 44px;
+    height: 44px;
   }
 
   .home__headline {

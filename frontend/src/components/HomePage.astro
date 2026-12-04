@@ -13,9 +13,11 @@ interface Props {
   typewriterSessionKey?: string;
   /** Homepage (/): oculta el banner lateral. */
   landing?: boolean;
+  /** Marca de la home (destino del FLIP del intro): logo | thinker | both. */
+  nodeVariant?: "logo" | "thinker" | "both";
 }
 
-const { home, typewriterSessionKey, landing = false } = Astro.props;
+const { home, typewriterSessionKey, landing = false, nodeVariant = "logo" } = Astro.props;
 
 const visualEditingEnabled =
   import.meta.env.PUBLIC_SANITY_VISUAL_EDITING_ENABLED === "true";
@@ -135,6 +137,19 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
 
   <div class="home__veil"></div>
 
+  {
+    landing && (
+      <div class="home__logo" data-home-logo data-node-variant={nodeVariant} aria-hidden="true">
+        {(nodeVariant === "logo" || nodeVariant === "both") && (
+          <img class="home__logo-mark" src="/placeholders/logo.svg" alt="" />
+        )}
+        {(nodeVariant === "thinker" || nodeVariant === "both") && (
+          <img class="home__logo-mark" src="/placeholders/thinker.svg" alt="" />
+        )}
+      </div>
+    )
+  }
+
   <div class="home__content">
     {
       home.headline && (
@@ -172,7 +187,17 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
 <script>
   import { bindTypewriterSequence } from "../scripts/typewriter";
 
+  // Entrada de texto en ~0.9s como máximo; al terminar arranca el tease de Services (solo landing).
+  const HOME_TEXT_MAX_MS = 900;
+
+  function startServicesTease() {
+    if (!document.querySelector(".home--landing")) return;
+    document.dispatchEvent(new CustomEvent("lt:services-tease"));
+  }
+
   bindTypewriterSequence(".home__headline, .home__secondary, .home__highlight", {
     oncePerSession: true,
+    maxDuration: HOME_TEXT_MAX_MS,
+    onComplete: startServicesTease,
   });
 </script>

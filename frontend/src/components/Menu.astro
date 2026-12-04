@@ -38,6 +38,7 @@ const items = [
           <li>
             <a
               href={item.href}
+              data-menu-link={item.href}
               aria-current={
                 item.href === "/"
                   ? currentPath === "/"
@@ -57,3 +58,44 @@ const items = [
     <a class="menu__brand" href="/" aria-label="Lateral Thinking"></a>
   </div>
 </nav>
+
+<script>
+  const TEASE_KEY = "lt-services-tease";
+  const TEASE_CLASS = "is-teasing";
+
+  function teaseDone() {
+    try {
+      return sessionStorage.getItem(TEASE_KEY) === "done";
+    } catch {
+      return false;
+    }
+  }
+
+  function servicesLink() {
+    return document.querySelector<HTMLElement>('.menu [data-menu-link="/services"]');
+  }
+
+  // Visitar /services apaga el tease para el resto de la sesión.
+  function syncTease() {
+    const path = location.pathname.replace(/\/$/, "") || "/";
+    if (path === "/services" || path.startsWith("/services/")) {
+      try {
+        sessionStorage.setItem(TEASE_KEY, "done");
+      } catch {
+        /* private mode */
+      }
+      servicesLink()?.classList.remove(TEASE_CLASS);
+    }
+  }
+
+  function startTease() {
+    if (teaseDone()) return;
+    if (!document.querySelector(".home--landing")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    servicesLink()?.classList.add(TEASE_CLASS);
+  }
+
+  document.addEventListener("lt:services-tease", startTease);
+  document.addEventListener("astro:page-load", syncTease);
+  syncTease();
+</script>

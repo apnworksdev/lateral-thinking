@@ -64,6 +64,35 @@
   visibility: visible;
 }
 
+/* Tease de Services en la home: los corchetes parpadean a saltos (steps), sin fades. */
+@keyframes menu-bracket-tease {
+  0%,
+  49.99% {
+    visibility: visible;
+  }
+  50%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+.menu__list a.is-teasing .menu__bracket {
+  animation: menu-bracket-tease calc(var(--d-slow) * 1.2) steps(1, end) infinite;
+}
+
+/* Hover: el parpadeo se detiene y los corchetes quedan fijos. */
+.menu__list a.is-teasing:hover .menu__bracket {
+  animation: none;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu__list a.is-teasing .menu__bracket {
+    animation: none;
+    visibility: hidden;
+  }
+}
+
 .menu__copy,
 .menu__list a {
   margin: 0;

@@ -31,7 +31,20 @@ function textNodes(root: ParentNode) {
 type TypewriteOptions = {
   /** Si true, deja el overlay tipado hasta que el caller lo quite (evita salto al soltar). */
   retainOverlay?: boolean;
+  /** Tope de duración (ms) para este nodo: si el tipado natural (chars * typeStep) lo supera, escribe varios chars por tick. */
+  maxDuration?: number;
 };
+
+const tickMs = 16;
+
+/** Reparte chars por tick para que `total` caracteres quepan en `maxDuration` (sin tocar el ritmo si ya cabe). */
+function typingPace(total: number, maxDuration?: number) {
+  if (!maxDuration || maxDuration <= 0 || total * typeStep <= maxDuration) {
+    return { interval: typeStep, step: 1 };
+  }
+  const ticks = Math.max(1, Math.round(maxDuration / tickMs));
+  return { interval: tickMs, step: Math.max(1, Math.ceil(total / ticks)) };
+}
 
 function typewrite(target: HTMLElement, signal?: AbortSignal, options?: TypewriteOptions) {
   const retainOverlay = options?.retainOverlay === true;
@@ -92,6 +105,7 @@ function typewrite(target: HTMLElement, signal?: AbortSignal, options?: Typewrit
     target.appendChild(layer);
 
     let count = 0;
+    const pace = typingPace(total, options?.maxDuration);
     timer = window.setInterval(() => {
       if (desktopOnlyTarget(target) && mobileViewport()) {
         releaseTypewriter(target);
@@ -119,7 +133,7 @@ function typewrite(target: HTMLElement, signal?: AbortSignal, options?: Typewrit
         finish();
         return;
       }
-      count += 1;
+      count = Math.min(total, count + pace.step);
       let left = count;
       typed.forEach((node, index) => {
         const full = sourceTexts[index] ?? "";
@@ -139,7 +153,7 @@ function typewrite(target: HTMLElement, signal?: AbortSignal, options?: Typewrit
       } else if (!active) {
         caret?.remove();
       }
-    }, typeStep);
+    }, pace.interval);
   });
 }
 
@@ -209,8 +223,21 @@ export function typewriteInline(target: HTMLElement, signal?: AbortSignal) {
   });
 }
 
-async function typewriteSequence(nodes: HTMLElement[], signal?: AbortSignal) {
-  for (const node of nodes) {
+type SequenceOptions = {
+  /** Duración total (ms) de todo el bloque; se reparte entre nodos según su nº de caracteres. */
+  maxDuration?: number;
+};
+
+function nodeChars(node: HTMLElement) {
+  return textNodes(node)
+    .filter((text) => !text.parentElement?.closest(".home__type"))
+    .reduce((sum, text) => sum + (text.textContent?.length ?? 0), 0);
+}
+
+async function typewriteSequence(nodes: HTMLElement[], signal?: AbortSignal, options?: SequenceOptions) {
+  const counts = nodes.map(nodeChars);
+  const all = counts.reduce((sum, n) => sum + n, 0);
+  for (const [index, node] of nodes.entries()) {
     if (signal?.aborted || !node.isConnected) return;
     if (desktopOnlyTarget(node) && mobileViewport()) {
       releaseTypewriter(node);
@@ -218,7 +245,8 @@ async function typewriteSequence(nodes: HTMLElement[], signal?: AbortSignal) {
     }
     // Meta solo se revela cuando le toca (tras el headline), no al arrancar la secuencia.
     node.closest(".home__meta")?.classList.remove("is-pending");
-    await typewrite(node, signal);
+    const share = options?.maxDuration && all ? (options.maxDuration * counts[index]) / all : undefined;
+    await typewrite(node, signal, share ? { maxDuration: share } : undefined);
   }
 }
 
@@ -336,7 +364,15 @@ function listenSequence(key: string, run: () => void) {
 
 export function bindTypewriterSequence(
   selector: string,
-  options?: { desktopOnly?: boolean; oncePerSession?: boolean; skipOnClick?: boolean },
+  options?: {
+    desktopOnly?: boolean;
+    oncePerSession?: boolean;
+    skipOnClick?: boolean;
+    /** Tope de duración total del bloque (ms). */
+    maxDuration?: number;
+    /** Se llama al terminar la entrada de texto (también si ya se vio en la sesión o se salta). */
+    onComplete?: () => void;
+  },
 ) {
   const key = `sequence:${selector}`;
   let controller: AbortController | null = null;
@@ -362,6 +398,7 @@ export function bindTypewriterSequence(
       node.dataset.typewriter = "1";
       node.closest(".home__meta")?.classList.remove("is-pending");
     });
+    options?.onComplete?.();
   };
 
   const armSkip = (nodes: HTMLElement[], sessionKey: string | null) => {
@@ -430,9 +467,20 @@ export function bindTypewriterSequence(
       const active = new AbortController();
       controller = active;
       armSkip(current, sessionKey);
-      void typewriteSequence(current, active.signal)
+      void typewriteSequence(current, active.signal, { maxDuration: options?.maxDuration })
         .then(() => {
-          if (!active.signal.aborted && sessionKey) markSessionTypewriter(sessionKey);
+          if (active.signal.aborted) return;
+          if (sessionKey) markSessionTypewriter(sessionKey);
+          options?.onComplete?.();
+          // Red de seguridad: tras el cleanup de cada nodo no debe quedar overlay ni is-typing.
+          window.setTimeout(() => {
+            if (active.signal.aborted) return;
+            current.forEach((node) => {
+              if (node.isConnected && (node.querySelector(".home__type") || node.classList.contains("is-typing"))) {
+                releaseTypewriter(node);
+              }
+            });
+          }, 500);
         })
         .finally(clearSkip);
     }, pending);
