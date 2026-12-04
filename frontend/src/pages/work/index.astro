@@ -75,6 +75,8 @@ const categories = [
 
   const SCROLL_KEY = "work:scroll";
   const RETURN_KEY = "work:return";
+  const RETURN_SLUG_KEY = "work:return-slug";
+  const TITLE_LAND_MS = 1200;
 
   /** view-transition-name debe ser único: soltamos todos y reclamamos solo el elegido. */
   function clearTitles(root: ParentNode) {
@@ -96,7 +98,25 @@ const categories = [
     if (consume) {
       sessionStorage.removeItem(RETURN_KEY);
       sessionStorage.removeItem(SCROLL_KEY);
+      sessionStorage.removeItem(RETURN_SLUG_KEY);
     }
+  }
+
+  /** El resto de títulos solo aparecen cuando el elegido ha aterrizado. */
+  function revealReturningList() {
+    const list = document.querySelector(".work__list.is-returning");
+    if (!(list instanceof HTMLElement)) return;
+    sessionStorage.removeItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_SLUG_KEY);
+    sessionStorage.removeItem(SCROLL_KEY);
+    window.setTimeout(() => {
+      list.classList.add("is-revealed");
+      window.setTimeout(() => {
+        list.classList.remove("is-returning", "is-revealed");
+        list.querySelector(".is-chosen")?.classList.remove("is-chosen");
+        clearTitles(list);
+      }, 800);
+    }, TITLE_LAND_MS);
   }
 
   function wait(ms: number) {
@@ -156,6 +176,25 @@ const categories = [
     document.addEventListener("astro:before-swap", (event) => {
       const next = (event as Event & { newDocument?: Document }).newDocument;
       if (!next) return;
+
+      const returnSlug = sessionStorage.getItem(RETURN_SLUG_KEY);
+      const returning = sessionStorage.getItem(RETURN_KEY) === "1" && returnSlug;
+      const list = next.querySelector(".work__list");
+
+      if (returning && list) {
+        clearTitles(next);
+        const link = next.querySelector(
+          `.work__list a[href="/work/${returnSlug}"], .work__list a[href="/work/${returnSlug}/"]`,
+        );
+        const title = link?.querySelector(".work__title");
+        const item = link?.closest("li");
+        if (title instanceof HTMLElement) claimTitle(title);
+        if (item) item.classList.add("is-chosen");
+        list.classList.add("is-returning");
+        fitWorkTitles(next);
+        return;
+      }
+
       const path = window.location.pathname.replace(/\/$/, "");
       const link = next.querySelector(`.work__list a[href="${path}"], .work__list a[href="${path}/"]`);
       const title = link?.querySelector(".work__title");
@@ -230,7 +269,9 @@ const categories = [
 
   function onWorkLoad() {
     initWorkList();
-    restoreWorkScroll(true);
+    const returning = document.querySelector(".work__list.is-returning");
+    restoreWorkScroll(!returning);
+    if (returning) revealReturningList();
   }
 
   onWorkLoad();

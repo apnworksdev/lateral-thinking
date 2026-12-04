@@ -186,10 +186,27 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
   import { navigate } from "astro:transitions/client";
 
   const RETURN_KEY = "work:return";
+  const RETURN_SLUG_KEY = "work:return-slug";
 
-  /** Marca que volvemos a /work para que la lista restaure su scroll. */
+  /** Marca que volvemos a /work para que la lista restaure su scroll y sepa qué título aterriza. */
   function markWorkReturn() {
     sessionStorage.setItem(RETURN_KEY, "1");
+    const slug = slugFromWorkHref(location.href);
+    if (slug) sessionStorage.setItem(RETURN_SLUG_KEY, slug);
+  }
+
+  /** All work / Esc: el h1 baja a la lista; el resto de títulos espera a que aterrice. */
+  async function returnToWork() {
+    if (document.documentElement.dataset.projectLeaving === "1") return;
+    document.documentElement.dataset.projectLeaving = "1";
+    markWorkReturn();
+
+    const title = document.querySelector<HTMLElement>(".project__title");
+    if (title?.dataset.vt) title.style.viewTransitionName = title.dataset.vt;
+
+    document.querySelector(".project")?.classList.add("is-returning");
+    await wait(800);
+    await navigate("/work");
   }
 
   function wait(ms: number) {
@@ -385,8 +402,8 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
           return;
         }
         if (!chrome) return;
-        markWorkReturn();
-        void navigate("/work");
+        event.preventDefault();
+        void returnToWork();
         return;
       }
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -418,7 +435,12 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         const target = event.target;
         if (!(target instanceof Element)) return;
-        if (target.closest("[data-work-back]")) markWorkReturn();
+        if (target.closest("[data-work-back]")) {
+          event.preventDefault();
+          event.stopPropagation();
+          void returnToWork();
+          return;
+        }
 
         const nextLink = target.closest("[data-project-next], a.project__next");
         if (!(nextLink instanceof HTMLAnchorElement) || !nextLink.href) return;

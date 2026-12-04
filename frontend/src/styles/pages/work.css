@@ -96,8 +96,14 @@
   transition: opacity 0.8s var(--ease-inout);
 }
 
-.work__list.is-departing li:not(.is-chosen) {
+.work__list.is-departing li:not(.is-chosen),
+.work__list.is-returning li:not(.is-chosen) {
   opacity: 0;
+}
+
+/* Tras aterrizar el título, el resto de la lista entra con el mismo fundido. */
+.work__list.is-returning.is-revealed li:not(.is-chosen) {
+  opacity: 1;
 }
 
 .work__title {
@@ -218,6 +224,16 @@
 .project.is-departing .project__gallery,
 .project.is-departing .project__long,
 .project.is-departing .project__next-label {
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-inout);
+  pointer-events: none;
+}
+
+/* Vuelta a Work: se funde el contenido pero el h1 sigue visible para bajar a la lista. */
+.project.is-returning .project__intro,
+.project.is-returning .project__gallery,
+.project.is-returning .project__long,
+.project.is-returning .project__next {
   opacity: 0;
   transition: opacity 0.8s var(--ease-inout);
   pointer-events: none;
@@ -681,7 +697,7 @@ html.project-viewer-open body {
   gap: 20px;
   box-sizing: border-box;
   width: 100%;
-  padding: 100px 70px 100px 60px;
+  padding: 150px 70px 37px 60px;
   color: var(--color-gray-text);
   text-decoration: none;
 }
