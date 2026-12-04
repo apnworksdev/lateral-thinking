@@ -88,6 +88,9 @@ body {
   font-weight: 700;
   font-size: var(--font-neu-haas-size);
   line-height: var(--font-neu-haas-line);
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1;
 }
 
 .neu-haas-display--lg {
@@ -203,22 +206,24 @@ aside.banner.bull-5-mono,
     font-size: 40px;
   }
 
-  /* Misma talla; el ancho de caja lo iguala el JS en la VT (lista 72px vs ficha 45px). */
+  /* Misma talla; el ancho de caja lo iguala el JS en la VT (lista 56px vs ficha 40px). */
   .work__list .work__title.neu-haas-display--lg,
   .project .project__title.neu-haas-display--lg {
     box-sizing: border-box;
     width: auto;
     max-width: 100%;
     padding-right: 0 !important;
-    font-size: calc((100vw - 110px) / 7.1);
-    line-height: 1.1;
+    /* 3.1: ≤4 líneas a 375px; el ancho se recupera con padding derecho más corto (menú). */
+    font-size: clamp(26px, 7.5vw, 36px);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
     white-space: normal;
     overflow-wrap: break-word;
   }
 
   .project__header {
     padding-left: 38px !important;
-    padding-right: 45px !important;
+    padding-right: 40px !important;
   }
 
   .neu-haas-display--sm {

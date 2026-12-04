@@ -1,7 +1,7 @@
 ---
 import Menu from "../../components/Menu.astro";
 import Layout from "../../layouts/Layout.astro";
-import { getProjects } from "../../utils/sanity";
+import { getProjects, projectTransitionName } from "../../utils/sanity";
 import "../../styles/pages/work.css";
 // El título de la lista comparte tamaño y color con la página del proyecto.
 // El hover de los filtros se incrusta con esta página.
@@ -43,15 +43,22 @@ const categories = [
     {
       listed.length > 0 ? (
         <ul class="work__list">
-          {listed.map((project) => {
+          {listed.map((project, index) => {
             const slugs = (project.categories ?? [])
               .map((category) => category.slug)
               .filter(Boolean)
               .join(" ");
+            const vtName = projectTransitionName(project.slug);
+            // La lista se repite; solo la primera copia lleva el nombre (debe ser único en la página).
+            const first = index < projects.length;
             return (
               <li data-categories={slugs}>
                 <a href={`/work/${project.slug}`}>
-                  <span class="work__title  neu-haas-display neu-haas-display--lg">{project.client && <><span class="work__bracket">[</span>{project.client}<span class="work__bracket">]</span>{" "}</>}{project.title}</span>
+                  <span
+                    class="work__title  neu-haas-display neu-haas-display--lg"
+                    data-vt={vtName}
+                    style={first && vtName ? `view-transition-name: ${vtName}` : undefined}
+                  >{project.client && <><span class="work__bracket">[</span>{project.client}<span class="work__bracket">]</span>{" "}</>}{project.title}</span>
                 </a>
               </li>
             );
@@ -67,12 +74,30 @@ const categories = [
 <script>
   import { navigate } from "astro:transitions/client";
 
-  const titleName = "work-title";
+  const SCROLL_KEY = "work:scroll";
+  const RETURN_KEY = "work:return";
 
+  /** view-transition-name debe ser único: soltamos todos y reclamamos solo el elegido. */
   function clearTitles(root: ParentNode) {
     root.querySelectorAll(".work__title").forEach((item) => {
-      if (item instanceof HTMLElement) item.style.viewTransitionName = "none";
+      if (item instanceof HTMLElement) item.style.removeProperty("view-transition-name");
     });
+  }
+
+  function claimTitle(title: HTMLElement) {
+    if (title.dataset.vt) title.style.viewTransitionName = title.dataset.vt;
+  }
+
+  /** Vuelta a /work: recupera el scroll guardado al salir hacia una ficha. */
+  function restoreWorkScroll(consume = false) {
+    if (!document.querySelector(".work__list")) return;
+    if (sessionStorage.getItem(RETURN_KEY) !== "1") return;
+    const y = Number(sessionStorage.getItem(SCROLL_KEY));
+    if (Number.isFinite(y) && y > 0) window.scrollTo({ top: y, left: 0, behavior: "instant" });
+    if (consume) {
+      sessionStorage.removeItem(RETURN_KEY);
+      sessionStorage.removeItem(SCROLL_KEY);
+    }
   }
 
   function wait(ms: number) {
@@ -83,14 +108,15 @@ const categories = [
     return window.matchMedia("(max-width: 1023px)").matches;
   }
 
-  /** Ancho útil del título en ficha móvil (padding 38 + 45). */
+  /** Ancho útil del título en ficha móvil (padding 38 + 40). */
   function projectTitleWidth() {
-    return "calc(100vw - 83px)";
+    return "calc(100vw - 78px)";
   }
 
   async function depart(link: HTMLAnchorElement) {
     if (link.dataset.leaving === "true") return;
     link.dataset.leaving = "true";
+    sessionStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
     document.documentElement.dataset.projectHold = "1";
     link.closest("li")?.classList.add("is-chosen");
     await wait(700);
@@ -106,7 +132,7 @@ const categories = [
         title.style.maxWidth = projectTitleWidth();
         title.style.paddingRight = "0";
       }
-      title.style.viewTransitionName = titleName;
+      claimTitle(title);
     }
     await navigate(link.href);
   }
@@ -134,14 +160,14 @@ const categories = [
       const path = window.location.pathname.replace(/\/$/, "");
       const link = next.querySelector(`.work__list a[href="${path}"], .work__list a[href="${path}/"]`);
       const title = link?.querySelector(".work__title");
-      if (title instanceof HTMLElement) {
-        clearTitles(next);
-        title.style.viewTransitionName = titleName;
-      }
+      clearTitles(next);
+      if (title instanceof HTMLElement) claimTitle(title);
       const projectTitle = next.querySelector(".project__title");
       if (projectTitle instanceof HTMLElement) {
         projectTitle.style.cssText = "";
-        projectTitle.style.viewTransitionName = titleName;
+        if (projectTitle.dataset.vt) {
+          projectTitle.style.viewTransitionName = projectTitle.dataset.vt;
+        }
         projectTitle.style.whiteSpace = "normal";
         projectTitle.style.overflowWrap = "break-word";
         projectTitle.style.paddingRight = "0";
@@ -160,6 +186,12 @@ const categories = [
         document.documentElement.dataset.projectHold = "";
         next.querySelector(".project")?.classList.add("project--hold");
       }
+    });
+
+    // Antes de la captura "new" de la VT, para que el título aterrice en su posición scrolleada.
+    document.addEventListener("astro:after-swap", () => {
+      restoreWorkScroll();
+      window.requestAnimationFrame(() => restoreWorkScroll());
     });
   }
 
@@ -197,6 +229,11 @@ const categories = [
     });
   }
 
-  initWorkList();
-  document.addEventListener("astro:page-load", initWorkList);
+  function onWorkLoad() {
+    initWorkList();
+    restoreWorkScroll(true);
+  }
+
+  onWorkLoad();
+  document.addEventListener("astro:page-load", onWorkLoad);
 </script>
