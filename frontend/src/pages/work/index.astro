@@ -76,7 +76,6 @@ const categories = [
   const SCROLL_KEY = "work:scroll";
   const RETURN_KEY = "work:return";
   const RETURN_SLUG_KEY = "work:return-slug";
-  const TITLE_LAND_MS = 1200;
 
   /** view-transition-name debe ser único: soltamos todos y reclamamos solo el elegido. */
   function clearTitles(root: ParentNode) {
@@ -102,21 +101,51 @@ const categories = [
     }
   }
 
+  function vtAnimationsRunning() {
+    return document.getAnimations().some((anim) => {
+      if (anim.playState !== "running") return false;
+      const pseudo = (anim.effect as KeyframeEffect | null)?.pseudoElement ?? "";
+      return pseudo.includes("view-transition");
+    });
+  }
+
+  /** Espera a que termine la VT del título (no un timeout fijo que a veces se adelanta). */
+  async function waitForTitleLand() {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const started = performance.now();
+    const deadline = started + 2500;
+    const fallbackAt = started + 1300;
+    let sawVt = false;
+    while (performance.now() < deadline) {
+      const running = vtAnimationsRunning();
+      if (running) sawVt = true;
+      if (sawVt && !running) break;
+      // Sin VT (reduced motion / fallo): caer al duración del título.
+      if (!sawVt && performance.now() >= fallbackAt) break;
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 80));
+  }
+
   /** El resto de títulos solo aparecen cuando el elegido ha aterrizado. */
-  function revealReturningList() {
+  async function revealReturningList() {
     const list = document.querySelector(".work__list.is-returning");
-    if (!(list instanceof HTMLElement)) return;
+    if (!(list instanceof HTMLElement) || list.dataset.revealScheduled === "1") return;
+    list.dataset.revealScheduled = "1";
     sessionStorage.removeItem(RETURN_KEY);
     sessionStorage.removeItem(RETURN_SLUG_KEY);
     sessionStorage.removeItem(SCROLL_KEY);
+
+    await waitForTitleLand();
+    if (!list.isConnected) return;
+
+    list.classList.add("is-revealed");
     window.setTimeout(() => {
-      list.classList.add("is-revealed");
-      window.setTimeout(() => {
-        list.classList.remove("is-returning", "is-revealed");
-        list.querySelector(".is-chosen")?.classList.remove("is-chosen");
-        clearTitles(list);
-      }, 800);
-    }, TITLE_LAND_MS);
+      list.classList.remove("is-returning", "is-revealed");
+      list.querySelector(".is-chosen")?.classList.remove("is-chosen");
+      clearTitles(list);
+      delete list.dataset.revealScheduled;
+    }, 800);
   }
 
   function wait(ms: number) {
@@ -271,7 +300,7 @@ const categories = [
     initWorkList();
     const returning = document.querySelector(".work__list.is-returning");
     restoreWorkScroll(!returning);
-    if (returning) revealReturningList();
+    if (returning) void revealReturningList();
   }
 
   onWorkLoad();

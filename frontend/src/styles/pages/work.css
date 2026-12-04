@@ -97,13 +97,17 @@
 }
 
 .work__list.is-departing li:not(.is-chosen),
-.work__list.is-returning li:not(.is-chosen) {
+.work__list.is-returning:not(.is-revealed) li:not(.is-chosen) {
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Tras aterrizar el título, el resto de la lista entra con el mismo fundido. */
 .work__list.is-returning.is-revealed li:not(.is-chosen) {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .work__title {
