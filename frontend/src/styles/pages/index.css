@@ -56,15 +56,16 @@ html:has(.home--landing) .banner {
   gap: 4px;
   width: 64px;
   height: 64px;
-  /* Mismo fondo opaco que el nodo del intro para que el FLIP encaje sin salto. */
-  background: var(--color-white);
+  /* Mismo fondo que el nodo del intro (gris + mark blanco) para el FLIP. */
+  background: #8b8d8c;
+  border-radius: 50%;
   pointer-events: none;
 }
 
 .home__logo-mark {
   display: block;
   flex: none;
-  background-color: #8b8d8c;
+  background-color: #fff;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
