@@ -234,6 +234,10 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
       nextTitle.style.viewTransitionName = vt;
     }
 
+    // Capa propia: fade de opacidad, sin el clip/movimiento de main.
+    const nextImage = document.querySelector<HTMLElement>(".project__next-image");
+    if (nextImage) nextImage.style.viewTransitionName = "project-next-image";
+
     await navigate(href);
   }
 

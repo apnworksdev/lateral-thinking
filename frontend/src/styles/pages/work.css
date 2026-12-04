@@ -215,13 +215,12 @@ html:has(.project--hold) .project__chrome {
   transition: opacity 0.7s var(--ease-inout);
 }
 
-/* Salida hacia el siguiente: el contenido se funde; el next-title se queda para la VT. */
+/* Salida hacia el siguiente: el contenido se funde; next-title e imagen tienen VT propia. */
 .project.is-departing .project__header,
 .project.is-departing .project__intro,
 .project.is-departing .project__gallery,
 .project.is-departing .project__long,
-.project.is-departing .project__next-label,
-.project.is-departing .project__next-image {
+.project.is-departing .project__next-label {
   opacity: 0;
   transition: opacity 0.8s var(--ease-inout);
   pointer-events: none;
@@ -231,6 +230,26 @@ html:has(.project.is-departing) .project__chrome {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.8s var(--ease-inout);
+}
+
+/* La preview no viaja con main (clip hacia abajo): solo fundido de opacidad. */
+@keyframes vt-next-image-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-group(project-next-image) {
+  animation: none;
+  z-index: 4;
+}
+
+::view-transition-old(project-next-image) {
+  animation: vt-next-image-out var(--d-base) var(--ease-inout) both;
+}
+
+::view-transition-new(project-next-image) {
+  display: none;
 }
 
 .project__intro {
