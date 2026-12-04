@@ -211,12 +211,14 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
               <>
                 <button
                   type="button"
-                  class="services__toggle bull-5-mono"
+                  class="services__toggle bull-5-mono bull-5-mono--sm"
                   aria-expanded="false"
                   aria-controls={listId}
                   data-services-toggle
                 >
+                  <span class="menu__bracket" aria-hidden="true">[</span>{" "}
                   <span data-services-toggle-label>SEE MORE</span>
+                  {" "}<span class="menu__bracket" aria-hidden="true">]</span>
                 </button>
                 <div class="services__list" id={listId} data-services-list>
                   <div class="services__list-inner">
@@ -230,7 +232,9 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
                             data-service-trigger
                             data-scene={JSON.stringify(service.scene)}
                           >
+                            <span class="services__name-bracket" aria-hidden="true">[</span>
                             {service.name}
+                            <span class="services__name-bracket" aria-hidden="true">]</span>
                           </button>
                           {service.description && service.description.length > 0 && (
                             <div class="services__text bull-5-mono bull-5-mono--sm">
