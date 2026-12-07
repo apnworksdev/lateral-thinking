@@ -69,18 +69,49 @@
 }
 
 /* Page transitions (ClientRouter).
-   main: sale con clip-path hacia arriba y entra desde 24px abajo.
-   menu / banner / corchetes activos: capas propias, sin animación de entrada/salida. */
+   Archive L/R: el main viejo se quita al instante y page-bg hace crossfade a
+   pantalla completa (un solo color). El velo NO baja a 0 (eso pegaba flash):
+   el color nuevo se queda y el contenido entra encima tras un delay corto. */
 main {
   view-transition-name: main;
+  background-color: transparent;
+}
+
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--page-bg, var(--color-white));
+  view-transition-name: page-bg;
+}
+
+@keyframes vt-bg-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-bg-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes vt-main-out {
   from {
     clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
   to {
     clip-path: inset(0 0 100% 0);
+    opacity: 0;
   }
 }
 
@@ -97,45 +128,92 @@ main {
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: var(--d-base);
-  animation-timing-function: var(--ease-inout);
+  display: none;
+}
+
+/* Color a pantalla completa (por encima del hueco del main viejo). */
+::view-transition-group(page-bg) {
+  z-index: 5;
+  animation: none;
+}
+
+::view-transition-old(page-bg) {
+  animation: vt-bg-out var(--d-base) var(--ease-inout) both;
+}
+
+::view-transition-new(page-bg) {
+  animation: vt-bg-in var(--d-base) var(--ease-inout) both;
+}
+
+::view-transition-group(main) {
+  z-index: 6;
+  animation: none;
+  overflow: visible;
 }
 
 ::view-transition-old(main),
 ::view-transition-new(main) {
   mix-blend-mode: normal;
+  height: auto;
+  width: 100%;
+  object-fit: none;
+  overflow: visible;
   animation-duration: var(--d-base);
   animation-timing-function: var(--ease-inout);
   animation-fill-mode: both;
 }
 
+/* Sin main viejo tapando la izquierda → L y R ven el mismo page-bg. */
 ::view-transition-old(main) {
-  animation-name: vt-main-out;
+  display: none;
 }
 
+/* Entra cuando el color nuevo ya cubre (sin velo que luego desaparezca = sin flash). */
 ::view-transition-new(main) {
   animation-name: vt-main-in;
+  animation-delay: 160ms;
 }
 
 ::view-transition-group(menu),
-::view-transition-group(banner) {
+::view-transition-group(banner),
+::view-transition-group(work-rail) {
+  z-index: 10;
   animation: none;
+  overflow: visible;
 }
 
 ::view-transition-old(menu),
-::view-transition-old(banner) {
+::view-transition-old(banner),
+::view-transition-old(work-rail) {
   display: none;
 }
 
 ::view-transition-new(menu),
-::view-transition-new(banner) {
+::view-transition-new(banner),
+::view-transition-new(work-rail) {
   animation: none;
 }
 
+/* Corchetes activos: morph de posición sin crossfade. */
 ::view-transition-group(menu-active),
 ::view-transition-group(menu-active-end) {
+  z-index: 12;
   animation-duration: var(--d-base);
   animation-timing-function: var(--ease-inout);
+}
+
+::view-transition-image-pair(menu-active),
+::view-transition-image-pair(menu-active-end) {
+  isolation: none;
+}
+
+::view-transition-old(menu-active),
+::view-transition-new(menu-active),
+::view-transition-old(menu-active-end),
+::view-transition-new(menu-active-end) {
+  animation: none;
+  mix-blend-mode: normal;
+  height: 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,7 +229,7 @@ main {
 }
 
 html {
-  background-color: var(--color-white);
+  background-color: var(--page-bg, var(--color-white));
   font-family: var(--font-sans);
   text-size-adjust: 100%;
   scrollbar-width: none;
@@ -210,7 +288,7 @@ article.project h1.project__title {
   text-transform: uppercase;
 }
 
-/* Tipografía: titulares equilibrados, párrafos sin viudas. */
+/* Tipografía: titulares equilibrados, párrafos sin viudas (8.5). */
 h1,
 h2,
 h3,
@@ -222,8 +300,18 @@ h6,
 }
 
 p,
-blockquote {
+blockquote,
+.project__copy,
+.services__body,
+.us-form__status {
   text-wrap: pretty;
+}
+
+/* Clicables: foco de teclado coherente si la página no define el suyo. */
+a:focus-visible,
+button:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
 }
 
 /* Los títulos de work comparten wrap entre lista y ficha (VT): no se equilibran. */

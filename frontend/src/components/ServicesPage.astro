@@ -3,6 +3,7 @@ import { PortableText } from "astro-portabletext";
 import type { PortableTextBlock } from "@portabletext/types";
 import { createDataAttribute } from "@sanity/visual-editing-csm";
 import Constellation from "./Constellation.astro";
+import GhostEyes from "./GhostEyes.astro";
 import TextLink from "./TextLink.astro";
 import UsParagraph from "./UsParagraph.astro";
 import { urlFor } from "../utils/image";
@@ -173,8 +174,7 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
     showScene && (
       <div class="us__scene" data-us-scene data-services-scene data-default-scene={JSON.stringify(defaultScene)}>
         <svg class="us__lines" aria-hidden="true"></svg>
-        <div class="us__node" data-us-node aria-hidden="true"></div>
-        <div class="us__node us__node--small" aria-hidden="true"></div>
+        <GhostEyes class="ghost-eyes--scene" asNode />
         <ul class="us__gallery" data-sanity={dataAttr?.scope("images").toString()}>
           {defaultScene.map((image) => (
             <li style={`--x: ${image.x}%; --y: ${image.y}%; --w: ${image.w}px`}>
@@ -295,8 +295,7 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
   };
 
   const GATHER_MS = 480;
-  const REVEAL_MS = 480;
-  const EASE = "cubic-bezier(0.7, 0, 0.2, 1)"; // --ease-inout
+  const GROW_MS = 480;
 
   function initServices() {
     const root = document.querySelector<HTMLElement>(".services__sections");
@@ -317,8 +316,7 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
     // Constellation swap.
     const scene = document.querySelector<HTMLElement>("[data-services-scene]");
     const gallery = scene?.querySelector<HTMLElement>(".us__gallery");
-    const node = scene?.querySelector<HTMLElement>("[data-us-node]");
-    if (!scene || !gallery || !node) return;
+    if (!scene || !gallery) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const triggers = [...root.querySelectorAll<HTMLButtonElement>("[data-service-trigger]")];
@@ -361,14 +359,6 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
           ),
       );
 
-    const centerOf = (rect: DOMRect) => ({
-      x: rect.left + rect.width / 2,
-      y: rect.top + rect.height / 2,
-    });
-
-    const nextFrames = () =>
-      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-
     const gatherLines = () =>
       new Promise<void>((resolve) => {
         let settled = false;
@@ -381,71 +371,20 @@ const linkComponents = { block: { normal: UsParagraph }, mark: { link: TextLink 
         window.setTimeout(done, GATHER_MS + 320);
       });
 
+    const waitGrow = () =>
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, GROW_MS + 320);
+      });
+
     const swap = async (items: SceneImage[]) => {
-      const loading = preload(items);
+      // Precarga con la escena actual visible; luego gather → replace → grow (todo en Constellation).
+      await preload(items);
 
-      if (!reduced) {
-        const target = centerOf(node.getBoundingClientRect());
-        const old = [...gallery.children] as HTMLElement[];
-        const stagger = old.length > 1 ? Math.min(20, 100 / (old.length - 1)) : 0;
-        // Imágenes y líneas se recogen al centro a la vez.
-        await Promise.all([
-          gatherLines(),
-          ...old.map((li, i) => {
-            const from = centerOf(li.getBoundingClientRect());
-            const dx = target.x - from.x;
-            const dy = target.y - from.y;
-            return li
-              .animate(
-                [
-                  { translate: "0 0", scale: 1, opacity: 1 },
-                  { translate: `${dx}px ${dy}px`, scale: 0.15, opacity: 0 },
-                ],
-                { duration: GATHER_MS - 100, delay: i * stagger, easing: EASE, fill: "forwards" },
-              )
-              .finished.catch(() => {});
-          }),
-        ]);
-      }
+      if (!reduced) await gatherLines();
 
-      await loading;
-      const fresh = items.map(buildItem);
-      if (!reduced) fresh.forEach((li) => (li.style.opacity = "0"));
-      gallery.replaceChildren(...fresh);
-      // Constellation rebuild + líneas crecen desde el nodo.
+      gallery.replaceChildren(...items.map(buildItem));
       scene.dispatchEvent(new Event("constellation:refresh"));
-      if (reduced) return;
-
-      await nextFrames();
-      const target = centerOf(node.getBoundingClientRect());
-      const stagger = fresh.length > 1 ? Math.min(20, 100 / (fresh.length - 1)) : 0;
-      await Promise.all(
-        fresh.map((li, i) => {
-          const to = centerOf(li.getBoundingClientRect());
-          const dx = target.x - to.x;
-          const dy = target.y - to.y;
-          const animation = li.animate(
-            [
-              { translate: `${dx}px ${dy}px`, scale: 0.15, opacity: 0 },
-              { translate: "0 0", scale: 1, opacity: 1 },
-            ],
-            { duration: REVEAL_MS - 100, delay: i * stagger, easing: EASE, fill: "both" },
-          );
-          return animation.finished
-            .catch(() => {})
-            .then(() => {
-              // commitStyles evita el flash: sin esto, cancel() vuelve al opacity:0 del CSS.
-              try {
-                animation.commitStyles();
-              } catch {
-                li.style.opacity = "1";
-                li.style.translate = "0";
-                li.style.scale = "1";
-              }
-              animation.cancel();
-            });
-        }),
-      );
+      if (!reduced) await waitGrow();
     };
 
     let busy = false;

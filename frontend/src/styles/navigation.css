@@ -89,6 +89,11 @@
   transform: translateX(0);
 }
 
+/* Activo: sin transition CSS (la VT ya los mueve; si no, “saltan” al acabar). */
+.menu__list a[aria-current="page"] .menu__bracket {
+  transition: color var(--d-fast) var(--ease-soft);
+}
+
 /* Tease de Services en la home: todo el enlace funde blanco ↔ muted. */
 @keyframes menu-services-tease {
   0%,
@@ -162,6 +167,8 @@
 
 .menu__list a[aria-current="page"] {
   color: var(--menu-active);
+  pointer-events: none;
+  cursor: default;
 }
 
 .menu__nav {

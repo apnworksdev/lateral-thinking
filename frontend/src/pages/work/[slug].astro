@@ -126,7 +126,12 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
               {file.source === "image" && <img src={file.src} alt={file.alt} />}
               {file.source === "file" && <video src={file.src} controls playsinline />}
               {file.source === "vimeo" && (
-                <iframe src={file.src} title="Vídeo" allow="autoplay; fullscreen; picture-in-picture" />
+                <iframe
+                  src={file.src}
+                  title="Vídeo"
+                  tabindex="-1"
+                  allow="autoplay; fullscreen; picture-in-picture"
+                />
               )}
             </li>
           ))}
@@ -139,13 +144,30 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
           <button type="button" class="us-form__back bull-5-mono bull-5-mono--sm" data-project-back>
             [X] BACK
           </button>
+          <div class="project__viewer-count bull-5-mono bull-5-mono--sm" aria-live="polite" data-viewer-count>
+            <span class="project__viewer-roll" aria-hidden="true">
+              <span class="project__viewer-roll-inner" data-viewer-roll>
+                {files.map((_, index) => (
+                  <span>{pad(index + 1)}</span>
+                ))}
+              </span>
+            </span>
+            <span class="project__viewer-sep" aria-hidden="true">/</span>
+            <span class="project__viewer-total">{pad(files.length)}</span>
+            <span class="project__viewer-sr" data-viewer-sr>{`1 of ${files.length}`}</span>
+          </div>
           <ul class="project__viewer-track">
             {files.map((file) => (
               <li>
                 {file.source === "image" && <img src={file.full} alt={file.alt} draggable="false" />}
                 {file.source === "file" && <video src={file.src} controls playsinline />}
                 {file.source === "vimeo" && (
-                  <iframe src={file.src} title="Vídeo" allow="autoplay; fullscreen; picture-in-picture" />
+                  <iframe
+                    src={file.src}
+                    title="Vídeo"
+                    tabindex="-1"
+                    allow="autoplay; fullscreen; picture-in-picture"
+                  />
                 )}
               </li>
             ))}
@@ -183,6 +205,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
 
 <script>
   import { navigate } from "astro:transitions/client";
+  import { clamp, prefersReducedMotion, subscribeRaf } from "../../lib/motion";
 
   const RETURN_KEY = "work:return";
   const RETURN_SLUG_KEY = "work:return-slug";
@@ -284,8 +307,19 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     revealProject();
   }
 
-  function closeViewer(viewer: HTMLElement) {
+  /** Lee un token CSS (--ease-out, --d-base…) para reutilizarlo en WAAPI. */
+  function token(name: string, fallback: string) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
+
+  function tokenMs(name: string, fallback: number) {
+    const value = parseFloat(token(name, `${fallback}ms`));
+    return Number.isFinite(value) ? value : fallback;
+  }
+
+  function finishClose(viewer: HTMLElement) {
     viewer.hidden = true;
+    delete viewer.dataset.closing;
     document.documentElement.classList.remove("project-viewer-open");
     const scrollY = Number(document.documentElement.dataset.viewerScroll || "0");
     delete document.documentElement.dataset.viewerScroll;
@@ -300,11 +334,109 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     viewer.querySelectorAll("video").forEach((video) => video.pause());
   }
 
+  function closeViewer(viewer: HTMLElement, immediate = false) {
+    if (viewer.dataset.closing === "1") return;
+    if (immediate || prefersReducedMotion()) {
+      finishClose(viewer);
+      return;
+    }
+    viewer.dataset.closing = "1";
+    const fade = viewer.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: tokenMs("--d-fast", 250),
+      easing: token("--ease-soft", "ease"),
+      fill: "forwards",
+    });
+    const done = () => {
+      fade.cancel();
+      finishClose(viewer);
+    };
+    fade.onfinish = done;
+    fade.oncancel = () => {
+      if (viewer.dataset.closing === "1") finishClose(viewer);
+    };
+  }
+
   function mobileProject() {
     return window.matchMedia("(max-width: 1023px)").matches;
   }
 
-  function openViewer(viewer: HTMLElement, track: HTMLElement, index: number) {
+  /** Contador 01/19: la columna de números sube con --i; el índice sale de scrollLeft. */
+  function viewerIndex(track: HTMLElement) {
+    const count = track.children.length;
+    if (!track.clientWidth) return 0;
+    return clamp(Math.round(track.scrollLeft / track.clientWidth), 0, Math.max(0, count - 1));
+  }
+
+  function syncCounter(viewer: HTMLElement, track: HTMLElement) {
+    const index = viewerIndex(track);
+    if (viewer.dataset.index === String(index)) return;
+    viewer.dataset.index = String(index);
+    viewer.querySelector<HTMLElement>("[data-viewer-roll]")?.style.setProperty("--i", String(index));
+    const sr = viewer.querySelector<HTMLElement>("[data-viewer-sr]");
+    if (sr) sr.textContent = `${index + 1} of ${track.children.length}`;
+  }
+
+  /** Animación de scroll del visor (la comparten click, flechas e inercia del drag). */
+  const scrollAnims = new WeakMap<HTMLElement, () => void>();
+
+  function stopScrollAnim(track: HTMLElement) {
+    scrollAnims.get(track)?.();
+  }
+
+  function animateScroll(track: HTMLElement, target: number) {
+    stopScrollAnim(track);
+    const max = track.scrollWidth - track.clientWidth;
+    const to = clamp(target, 0, Math.max(0, max));
+    if (prefersReducedMotion() || Math.abs(to - track.scrollLeft) < 1) {
+      track.scrollLeft = to;
+      delete track.dataset.targetIndex;
+      return;
+    }
+    const unsubscribe = subscribeRaf((_time, dt) => {
+      // Suavizado exponencial (≈ lerp .14 a 60fps) hasta clavar en el slide.
+      const k = 1 - Math.pow(1 - 0.14, dt * 60);
+      const next = track.scrollLeft + (to - track.scrollLeft) * k;
+      if (Math.abs(to - next) < 0.5) {
+        track.scrollLeft = to;
+        delete track.dataset.targetIndex;
+        stopScrollAnim(track);
+        return;
+      }
+      track.scrollLeft = next;
+    });
+    scrollAnims.set(track, () => {
+      unsubscribe();
+      scrollAnims.delete(track);
+    });
+  }
+
+  /** FLIP desde la miniatura: la imagen del visor parte de la caja de la miniatura y aterriza en su sitio. */
+  function flipFromThumb(viewer: HTMLElement, track: HTMLElement, index: number, from: DOMRect | null) {
+    if (prefersReducedMotion()) return;
+    const duration = tokenMs("--d-base", 600);
+    const easing = token("--ease-out", "ease-out");
+    viewer.animate([{ backgroundColor: "rgba(255,255,255,0)" }, { backgroundColor: "rgba(255,255,255,1)" }], {
+      duration: duration * 0.6,
+      easing: token("--ease-soft", "ease"),
+    });
+    const image = track.children[index]?.querySelector("img");
+    if (!from || !(image instanceof HTMLImageElement) || !image.complete || !image.naturalWidth) return;
+    const to = image.getBoundingClientRect();
+    if (to.width < 2 || to.height < 2) return;
+    const dx = from.left - to.left;
+    const dy = from.top - to.top;
+    const sx = from.width / to.width;
+    const sy = from.height / to.height;
+    image.animate(
+      [
+        { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        { transformOrigin: "0 0", transform: "translate(0, 0) scale(1, 1)" },
+      ],
+      { duration, easing },
+    );
+  }
+
+  function openViewer(viewer: HTMLElement, track: HTMLElement, index: number, thumb: DOMRect | null) {
     if (mobileProject()) return;
     if (viewer.parentElement !== document.body) {
       document.body.appendChild(viewer);
@@ -315,24 +447,94 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     document.body.style.top = `-${scrollY}px`;
     document.body.style.width = "100%";
     viewer.hidden = false;
+    delete viewer.dataset.closing;
+    delete viewer.dataset.index;
     document.documentElement.classList.add("project-viewer-open");
-    const go = () => track.scrollTo({ left: index * track.clientWidth, behavior: "auto" });
+    stopScrollAnim(track);
+    delete track.dataset.targetIndex;
+    const go = () => {
+      track.scrollLeft = index * track.clientWidth;
+      syncCounter(viewer, track);
+    };
     go();
+    flipFromThumb(viewer, track, index, thumb);
     window.requestAnimationFrame(go);
   }
 
   function scrollStep(track: HTMLElement, direction: number) {
     const items = [...track.children].filter((item): item is HTMLElement => item instanceof HTMLElement);
-    const current = track.scrollLeft;
-    const positions = items.map(
-      (item) => item.getBoundingClientRect().left - track.getBoundingClientRect().left + current,
-    );
-    const target =
-      direction > 0
-        ? positions.find((pos) => pos > current + 4)
-        : [...positions].reverse().find((pos) => pos < current - 4);
-    if (target == null) return;
-    track.scrollTo({ left: target, behavior: "auto" });
+    // Si hay animación en curso, avanzamos desde el slide al que apunta (no desde scrollLeft intermedio).
+    const base = Number(track.dataset.targetIndex ?? viewerIndex(track));
+    const next = clamp(base + direction, 0, items.length - 1);
+    if (next === base && Math.abs(track.scrollLeft - base * track.clientWidth) < 4) return;
+    track.dataset.targetIndex = String(next);
+    animateScroll(track, next * track.clientWidth);
+  }
+
+  /** Drag con puntero + inercia: al soltar proyecta la velocidad y ajusta al slide más cercano. */
+  function bindDrag(viewer: HTMLElement, track: HTMLElement) {
+    let pointerId: number | null = null;
+    let startX = 0;
+    let startScroll = 0;
+    let lastX = 0;
+    let lastTime = 0;
+    let velocity = 0; // px/ms, positivo = scroll hacia delante
+    let moved = false;
+
+    track.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || pointerId !== null) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest("video, iframe, a, button")) return;
+      stopScrollAnim(track);
+      delete track.dataset.targetIndex;
+      pointerId = event.pointerId;
+      startX = lastX = event.clientX;
+      startScroll = track.scrollLeft;
+      lastTime = event.timeStamp;
+      velocity = 0;
+      moved = false;
+      track.setPointerCapture(event.pointerId);
+    });
+
+    track.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointerId) return;
+      const dx = event.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) {
+        moved = true;
+        viewer.classList.add("is-dragging");
+        viewer.style.cursor = "grabbing";
+      }
+      if (!moved) return;
+      const elapsed = event.timeStamp - lastTime;
+      if (elapsed > 0) {
+        const instant = (lastX - event.clientX) / elapsed;
+        velocity = velocity * 0.6 + instant * 0.4;
+      }
+      lastX = event.clientX;
+      lastTime = event.timeStamp;
+      track.scrollLeft = startScroll - dx;
+    });
+
+    const release = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      pointerId = null;
+      if (track.hasPointerCapture(event.pointerId)) track.releasePointerCapture(event.pointerId);
+      if (!moved) return;
+      viewer.classList.remove("is-dragging");
+      viewer.style.cursor = "";
+      // El click que sigue a un drag no debe pasar de slide.
+      viewer.dataset.suppressClick = "1";
+      window.setTimeout(() => delete viewer.dataset.suppressClick, 0);
+      // Pausa larga antes de soltar = sin inercia.
+      const idle = event.timeStamp - lastTime > 80;
+      const projected = track.scrollLeft + (idle ? 0 : velocity * 260);
+      const width = track.clientWidth || 1;
+      const next = clamp(Math.round(projected / width), 0, track.children.length - 1);
+      track.dataset.targetIndex = String(next);
+      animateScroll(track, next * width);
+    };
+    track.addEventListener("pointerup", release);
+    track.addEventListener("pointercancel", release);
   }
 
   function bindViewer() {
@@ -344,6 +546,26 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     const track = viewer.querySelector(".project__viewer-track");
     if (!(track instanceof HTMLElement)) return;
 
+    // El snap CSS pelea con el scroll animado/drag: el ajuste al slide lo hace JS.
+    track.style.scrollSnapType = "none";
+    bindDrag(viewer, track);
+
+    let syncQueued = false;
+    track.addEventListener("scroll", () => {
+      if (syncQueued) return;
+      syncQueued = true;
+      window.requestAnimationFrame(() => {
+        syncQueued = false;
+        syncCounter(viewer, track);
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      if (viewer.hidden) return;
+      stopScrollAnim(track);
+      track.scrollLeft = viewerIndex(track) * track.clientWidth;
+    });
+
     gallery.addEventListener("click", (event) => {
       if (mobileProject()) return;
       const target = event.target;
@@ -351,11 +573,11 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
       const item = target.closest("li");
       if (!(item instanceof HTMLElement)) return;
       const index = [...gallery.children].indexOf(item);
-      openViewer(viewer, track, index);
+      openViewer(viewer, track, index, target.getBoundingClientRect());
     });
 
     window.matchMedia("(max-width: 1023px)").addEventListener("change", (event) => {
-      if (event.matches && !viewer.hidden) closeViewer(viewer);
+      if (event.matches && !viewer.hidden) closeViewer(viewer, true);
     });
 
     viewer.querySelector("[data-project-back]")?.addEventListener("click", () => closeViewer(viewer));
@@ -367,12 +589,13 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     };
 
     viewer.addEventListener("click", (event) => {
-      if (viewer.hidden || !viewerNavTarget(event.target)) return;
+      if (viewer.hidden || viewer.dataset.suppressClick === "1" || !viewerNavTarget(event.target)) return;
       const direction = event.clientX < window.innerWidth / 2 ? -1 : 1;
       scrollStep(track, direction);
     });
 
     viewer.addEventListener("mousemove", (event) => {
+      if (viewer.classList.contains("is-dragging")) return;
       if (viewer.hidden || !viewerNavTarget(event.target)) {
         viewer.style.cursor = "";
         return;
@@ -381,52 +604,65 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     });
 
     viewer.addEventListener("mouseleave", () => {
+      if (viewer.classList.contains("is-dragging")) return;
       viewer.style.cursor = "";
     });
   }
 
+  /** Teclado en ficha: flechas = prev/next proyecto (o slides si el visor está abierto). */
+  function onProjectKeydown(event: KeyboardEvent) {
+    const chrome = document.querySelector<HTMLElement>("[data-project-nav]");
+    if (!chrome) return;
+
+    const viewer = document.querySelector(".project__viewer");
+    const viewerOpen = viewer instanceof HTMLElement && !viewer.hidden;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const typing = event.target;
+    if (typing instanceof HTMLElement && (typing.isContentEditable || typing.closest("input, textarea, select"))) {
+      return;
+    }
+
+    if (event.key === "Escape") {
+      if (viewerOpen) {
+        closeViewer(viewer);
+        return;
+      }
+      event.preventDefault();
+      void returnToWork();
+      return;
+    }
+
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+
+    // Visor abierto: las flechas mueven las imágenes.
+    if (viewerOpen) {
+      const track = viewer.querySelector(".project__viewer-track");
+      if (!(track instanceof HTMLElement)) return;
+      event.preventDefault();
+      scrollStep(track, direction);
+      return;
+    }
+
+    // Visor cerrado: ← / → cambian de proyecto al momento (el click en Next sigue con la VT larga).
+    const href = direction > 0 ? chrome.dataset.next : chrome.dataset.prev;
+    if (!href) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (document.documentElement.dataset.projectLeaving === "1") return;
+    document.documentElement.dataset.projectLeaving = "1";
+    // page-load limpia el flag; red de seguridad por si la nav no llega a dispararlo.
+    window.setTimeout(() => delete document.documentElement.dataset.projectLeaving, 2000);
+    void navigate(href);
+  }
+
+  function bindProjectKeyboard() {
+    window.removeEventListener("keydown", onProjectKeydown, true);
+    window.addEventListener("keydown", onProjectKeydown, true);
+  }
+
   if (document.documentElement.dataset.projectViewer !== "true") {
     document.documentElement.dataset.projectViewer = "true";
-    document.addEventListener("keydown", (event) => {
-      const viewer = document.querySelector(".project__viewer");
-      const viewerOpen = viewer instanceof HTMLElement && !viewer.hidden;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const typing = event.target;
-      if (typing instanceof HTMLElement && (typing.isContentEditable || typing.closest("input, textarea, select"))) return;
-      const chrome = document.querySelector<HTMLElement>("[data-project-nav]");
-
-      if (event.key === "Escape") {
-        if (viewerOpen) {
-          closeViewer(viewer);
-          return;
-        }
-        if (!chrome) return;
-        event.preventDefault();
-        void returnToWork();
-        return;
-      }
-      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-      const direction = event.key === "ArrowRight" ? 1 : -1;
-
-      // Visor abierto: las flechas siguen moviendo las imágenes.
-      if (viewerOpen) {
-        const track = viewer.querySelector(".project__viewer-track");
-        if (!(track instanceof HTMLElement)) return;
-        event.preventDefault();
-        scrollStep(track, direction);
-        return;
-      }
-
-      // Visor cerrado: → sale como Work→ficha; ← navega al anterior.
-      const href = direction > 0 ? chrome?.dataset.next : chrome?.dataset.prev;
-      if (!href) return;
-      event.preventDefault();
-      if (direction > 0) {
-        void departToNext(href);
-        return;
-      }
-      void navigate(href);
-    });
 
     document.addEventListener(
       "click",
@@ -522,10 +758,12 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
 
   whenProject();
   bindViewer();
+  bindProjectKeyboard();
   document.addEventListener("astro:page-load", () => {
     delete document.documentElement.dataset.projectLeaving;
     whenProject();
     bindViewer();
+    bindProjectKeyboard();
     scheduleTitleSettle();
   });
   window.addEventListener("resize", sizeGallery);

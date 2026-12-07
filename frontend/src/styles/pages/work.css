@@ -53,8 +53,15 @@
 }
 
 .work__filters button:hover,
-.work__filters button:hover .work__filters-bracket {
+.work__filters button:hover .work__filters-bracket,
+.work__filters button:focus-visible,
+.work__filters button:focus-visible .work__filters-bracket {
   color: #000;
+}
+
+.work__filters button:focus-visible {
+  outline: 1px solid #000;
+  outline-offset: -4px;
 }
 
 .work__filters-bracket {
@@ -87,8 +94,17 @@
   transition: color var(--d-fast) var(--ease-soft);
 }
 
-.work__list li a:hover .work__title,
-.work__list li a:hover .work__title span,
+/* Hover: el activo se queda en negro y el resto baja a .2. */
+.work__list li > a {
+  transition: opacity var(--d-fast) var(--ease-soft);
+}
+
+@media (hover: hover) {
+  .work__list:has(li:hover):not(.is-departing) li:not(:hover):not(.is-chosen) > a {
+    opacity: 0.2;
+  }
+}
+
 .work__list li.is-chosen .work__title,
 .work__list li.is-chosen .work__title span {
   color: var(--color-gray-text);
@@ -115,6 +131,117 @@
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+}
+
+/* Entrada: máscara línea a línea (clip del li + título que sube), stagger 40ms. */
+.work__list:not(.no-entrance) li {
+  animation: work-line-mask var(--d-base) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 40ms);
+}
+
+.work__list:not(.no-entrance) li .work__title {
+  animation: work-line-rise var(--d-base) var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 40ms);
+}
+
+/* Máscara fija durante la animación (margen extra para descendentes); se libera al terminar. */
+@keyframes work-line-mask {
+  from,
+  to {
+    clip-path: inset(0 -2% -15% -2%);
+  }
+}
+
+@keyframes work-line-rise {
+  from {
+    transform: translateY(120%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Preview: frame fijo (mismo tamaño siempre); la imagen hace reveal DENTRO. */
+.work__preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: clamp(220px, 24vw, 420px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 280ms var(--ease-soft);
+}
+
+.work__preview.has-active {
+  opacity: 1;
+}
+
+.work__list.is-departing + .work__preview {
+  opacity: 0;
+  transition-duration: 0.8s;
+  transition-timing-function: var(--ease-inout);
+}
+
+.work__preview-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  /* Llenan el frame; no animamos salida (evita que el marco “salte”). */
+  clip-path: inset(0);
+}
+
+/* Base bajo el reveal: llena el frame sin moverse. */
+.work__preview-img.is-prev {
+  z-index: 1;
+  opacity: 1;
+}
+
+.work__preview-img.is-active {
+  z-index: 2;
+  opacity: 1;
+}
+
+/* Solo la nueva imagen entra en el frame (wipe desde abajo). */
+.work__preview-img.is-entering {
+  z-index: 3;
+  opacity: 1;
+  animation: work-preview-in 480ms var(--ease-soft) both;
+}
+
+@keyframes work-preview-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (max-width: 1023px), (hover: none) {
+  .work__preview {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work__list li,
+  .work__list li .work__title {
+    animation: none !important;
+  }
+
+  .work__preview-img.is-entering {
+    animation: none !important;
+  }
 }
 
 .work__title {
@@ -329,6 +456,53 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+}
+
+/* Contador 01 / 19: columna de números que rueda con --i (la fija el visor). */
+.project__viewer-count {
+  position: absolute;
+  top: 40px;
+  right: 70px;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.project__viewer-roll {
+  display: inline-block;
+  height: 1.2em;
+  line-height: 1.2em;
+  overflow: hidden;
+}
+
+.project__viewer-roll-inner {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--i, 0) * -1.2em));
+  transition: transform var(--d-base) var(--ease-out);
+}
+
+.project__viewer-roll-inner > span {
+  display: block;
+  height: 1.2em;
+}
+
+.project__viewer-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.project__viewer.is-dragging {
+  cursor: grabbing;
 }
 
 .project__viewer-track {
@@ -655,19 +829,17 @@ html.project-viewer-open body {
   view-transition-name: work-rail;
 }
 
-/* Fundido suave del contenido de la franja (filters ↔ chrome). */
+/* Franja filters/chrome: misma capa fija que el menú (sin morph L/R). */
 ::view-transition-group(work-rail) {
   z-index: 6;
-  animation-duration: var(--d-base);
-  animation-timing-function: var(--ease-inout);
+  animation: none;
 }
 
 ::view-transition-old(work-rail),
 ::view-transition-new(work-rail) {
   height: 100%;
   mix-blend-mode: normal;
-  animation-duration: var(--d-base);
-  animation-timing-function: var(--ease-inout);
+  animation: none;
 }
 
 .project__chrome::-webkit-scrollbar {

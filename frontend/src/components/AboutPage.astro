@@ -4,6 +4,7 @@ import { createDataAttribute } from "@sanity/visual-editing-csm";
 import Constellation from "./Constellation.astro";
 import AboutLogos from "./AboutLogos.astro";
 import FormOpen from "./FormOpen.astro";
+import GhostEyes from "./GhostEyes.astro";
 import TextLink from "./TextLink.astro";
 import UsParagraph from "./UsParagraph.astro";
 import { urlFor } from "../utils/image";
@@ -160,8 +161,7 @@ const sections = (page.sections ?? []).filter((section) => {
     images.length > 0 && (
       <div class="us__scene" data-us-scene>
         <svg class="us__lines" aria-hidden="true"></svg>
-        <div class="us__node" data-us-node aria-hidden="true"></div>
-        <div class="us__node us__node--small" aria-hidden="true"></div>
+        <GhostEyes class="ghost-eyes--scene" asNode />
         <ul class="us__gallery" data-sanity={dataAttr?.scope("images").toString()}>
           {images.map((image, index) => {
             const spot = place(index);

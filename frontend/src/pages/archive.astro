@@ -105,6 +105,7 @@ function formatDate(value?: string) {
 
 <script>
   import { typewriteInline } from "../scripts/typewriter";
+  import { clamp, lerp, prefersReducedMotion, subscribeRaf } from "../lib/motion";
 
   let resizeArchive = () => {};
 
@@ -171,7 +172,7 @@ function formatDate(value?: string) {
       typewriters.forEach((typing) => typing.stop());
       document.querySelectorAll<HTMLImageElement>(".archive__hover").forEach((image) => {
         image.style.left = "";
-        image.style.top = "";
+        image.style.translate = "";
         image.style.width = "";
       });
     };
@@ -194,6 +195,7 @@ function formatDate(value?: string) {
 
   const margin = 20;
 
+  /** X se fija al entrar (aleatoria en el hueco libre); la Y sigue al cursor con lerp. */
   function placeImage(image: HTMLImageElement) {
     const filters = document.querySelector(".archive__filters");
     const textRight = Math.max(
@@ -208,16 +210,41 @@ function formatDate(value?: string) {
     const natural = Math.min(window.innerWidth * 0.25, 320);
     const width = Math.max(80, Math.min(natural, available));
     image.style.width = `${width}px`;
-    const height = image.offsetHeight || width * 0.7;
-    const minY = margin;
-    const maxY = Math.max(minY, window.innerHeight - margin - height);
     const x = minX + Math.random() * Math.max(0, available - width);
-    const y = minY + Math.random() * (maxY - minY);
     image.style.left = `${x}px`;
-    image.style.top = `${y}px`;
   }
 
   let activeImage: HTMLImageElement | null = null;
+  let targetY = 0;
+  let currentY = 0;
+  let stopFollow: (() => void) | null = null;
+
+  function setTargetY(image: HTMLImageElement, clientY: number) {
+    const height = image.offsetHeight || image.offsetWidth * 0.7;
+    targetY = clamp(clientY - height / 2, margin, Math.max(margin, window.innerHeight - margin - height));
+  }
+
+  function paintY(image: HTMLImageElement) {
+    image.style.translate = `0 ${currentY.toFixed(2)}px`;
+  }
+
+  function startFollow(image: HTMLImageElement, clientY: number) {
+    stopFollow?.();
+    setTargetY(image, clientY);
+    currentY = targetY;
+    paintY(image);
+    const reduced = prefersReducedMotion();
+    const unsubscribe = subscribeRaf((_time, dt) => {
+      // lerp(0.12) a 60fps, corregido por dt.
+      const k = reduced ? 1 : 1 - Math.pow(1 - 0.12, dt * 60);
+      currentY = lerp(currentY, targetY, k);
+      paintY(image);
+    });
+    stopFollow = () => {
+      unsubscribe();
+      stopFollow = null;
+    };
+  }
 
   document.querySelectorAll<HTMLElement>(".archive__item").forEach((item) => {
     const image = item.querySelector<HTMLImageElement>(".archive__hover");
@@ -231,21 +258,29 @@ function formatDate(value?: string) {
         });
         if (image) {
           image.style.left = "";
-          image.style.top = "";
+          image.style.translate = "";
           image.style.width = "";
         }
         if (!open) item.classList.add("is-open");
       });
       if (!image) return;
-      field.addEventListener("pointerenter", () => {
+      field.addEventListener("pointerenter", (event) => {
         if (mobileArchive() || activeImage === image) return;
         activeImage = image;
         placeImage(image);
+        startFollow(image, event.clientY);
+      });
+      field.addEventListener("pointermove", (event) => {
+        if (mobileArchive() || activeImage !== image) return;
+        setTargetY(image, event.clientY);
       });
       field.addEventListener("pointerleave", (event) => {
         const next = (event.relatedTarget as Element | null)?.closest?.(".archive__field, .archive__hit");
         if (next && item.contains(next)) return;
-        if (activeImage === image) activeImage = null;
+        if (activeImage === image) {
+          activeImage = null;
+          stopFollow?.();
+        }
       });
     });
     });

@@ -2,11 +2,24 @@
 import Menu from "../../components/Menu.astro";
 import Layout from "../../layouts/Layout.astro";
 import { getProjects, projectTransitionName } from "../../utils/sanity";
+import { urlFor } from "../../utils/image";
 import "../../styles/pages/work.css";
 // El título de la lista comparte tamaño y color con la página del proyecto.
 // El hover de los filtros se incrusta con esta página.
 
 const projects = await getProjects();
+// Previews del hover (una por proyecto).
+const previews = projects.flatMap((project) =>
+  project.slug && project.cover?.image?.asset
+    ? [
+        {
+          slug: project.slug,
+          alt: project.cover.alt || "",
+          src: urlFor(project.cover.image).width(900).auto("format").quality(75).url(),
+        },
+      ]
+    : [],
+);
 const categories = [
   ...new Map(
     projects
@@ -43,15 +56,16 @@ const categories = [
   <section class="work">
     {
       projects.length > 0 ? (
+        <>
         <ul class="work__list">
-          {projects.map((project) => {
+          {projects.map((project, index) => {
             const slugs = (project.categories ?? [])
               .map((category) => category.slug)
               .filter(Boolean)
               .join(" ");
             const vtName = projectTransitionName(project.slug);
             return (
-              <li data-categories={slugs}>
+              <li data-categories={slugs} data-slug={project.slug} style={`--i: ${index}`}>
                 <a href={`/work/${project.slug}`}>
                   <span
                     class="work__title  neu-haas-display neu-haas-display--lg"
@@ -63,6 +77,14 @@ const categories = [
             );
           })}
         </ul>
+        {previews.length > 0 && (
+          <div class="work__preview" aria-hidden="true">
+            {previews.map((preview) => (
+              <img class="work__preview-img" data-slug={preview.slug} data-src={preview.src} alt="" decoding="async" />
+            ))}
+          </div>
+        )}
+        </>
       ) : (
         <p class="work__empty">Publica un proyecto en el Studio para verlo aquí.</p>
       )
@@ -72,6 +94,7 @@ const categories = [
 
 <script>
   import { navigate } from "astro:transitions/client";
+  import { clamp, lerp, prefersReducedMotion, subscribeRaf } from "../../lib/motion";
 
   const SCROLL_KEY = "work:scroll";
   const RETURN_KEY = "work:return";
@@ -225,6 +248,12 @@ const categories = [
       }
 
       const path = window.location.pathname.replace(/\/$/, "");
+      stopPreview?.();
+      stopPreview = null;
+      // Al volver de una ficha el título compartido debe aterrizar ya en su sitio: sin entrada línea a línea.
+      if (sessionStorage.getItem(RETURN_KEY) === "1") {
+        next.querySelector(".work__list")?.classList.add("no-entrance");
+      }
       const link = next.querySelector(`.work__list a[href="${path}"], .work__list a[href="${path}/"]`);
       const title = link?.querySelector(".work__title");
       clearTitles(next);
@@ -296,7 +325,153 @@ const categories = [
     });
   }
 
+  /** Preview de portada: sigue al cursor (lerp 0.12) en la mitad derecha; clip-path al cambiar de proyecto. */
+  let stopPreview: (() => void) | null = null;
+
+  function initWorkPreview() {
+    stopPreview?.();
+    stopPreview = null;
+
+    const list = document.querySelector<HTMLElement>(".work__list");
+    const previewEl = document.querySelector<HTMLElement>(".work__preview");
+    if (!list || !previewEl) return;
+    const preview: HTMLElement = previewEl;
+    if (window.matchMedia("(max-width: 1023px), (hover: none)").matches) return;
+
+    const reduced = prefersReducedMotion();
+    const images = new Map<string, HTMLImageElement>();
+    preview.querySelectorAll<HTMLImageElement>("img[data-slug]").forEach((image) => {
+      if (image.dataset.slug) images.set(image.dataset.slug, image);
+    });
+
+    const EDGE = 24;
+    /** Margen derecho: los filtros verticales viven en los últimos ~120px. */
+    const FILTERS = 120;
+    let activeSlug: string | null = null;
+    let unsubscribe: (() => void) | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let x = 0;
+    let y = 0;
+    let needsPick = false;
+
+    const setTarget = (clientX: number, clientY: number) => {
+      lastX = clientX;
+      lastY = clientY;
+      const width = preview.offsetWidth;
+      const height = preview.offsetHeight;
+      const minLeft = window.innerWidth / 2;
+      const maxLeft = Math.max(minLeft, window.innerWidth - FILTERS - width);
+      targetX = clamp(clientX - width / 2, minLeft, maxLeft);
+      targetY = clamp(clientY - height / 2, EDGE, Math.max(EDGE, window.innerHeight - EDGE - height));
+    };
+
+    const paint = () => {
+      preview.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    };
+
+    const slugAt = (clientX: number, clientY: number) => {
+      const row = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>(".work__list li[data-slug]");
+      return row?.dataset.slug ?? null;
+    };
+
+    function tick(_time: number, dt: number) {
+      if (needsPick) {
+        needsPick = false;
+        const slug = slugAt(lastX, lastY);
+        if (slug) show(slug);
+        else hide();
+      }
+      // lerp(0.12) a 60fps, corregido por dt para que no dependa del refresco.
+      const k = reduced ? 1 : 1 - Math.pow(1 - 0.12, dt * 60);
+      x = lerp(x, targetX, k);
+      y = lerp(y, targetY, k);
+      paint();
+    }
+
+    let enterTimer = 0;
+
+    function clearImageState() {
+      images.forEach((item) => {
+        item.classList.remove("is-active", "is-prev", "is-entering");
+      });
+    }
+
+    function show(slug: string) {
+      if (slug === activeSlug) return;
+      const image = images.get(slug);
+      if (!image) {
+        hide();
+        return;
+      }
+      const first = activeSlug === null;
+      const prev = activeSlug ? images.get(activeSlug) : null;
+      if (image.dataset.src) {
+        image.src = image.dataset.src;
+        delete image.dataset.src;
+      }
+
+      window.clearTimeout(enterTimer);
+      clearImageState();
+      // La anterior se queda pintando el frame; la nueva hace reveal encima.
+      if (prev && prev !== image) prev.classList.add("is-prev");
+      image.classList.add("is-active", "is-entering");
+      preview.classList.add("has-active");
+      activeSlug = slug;
+
+      enterTimer = window.setTimeout(() => {
+        image.classList.remove("is-entering");
+        prev?.classList.remove("is-prev");
+      }, reduced ? 0 : 480);
+
+      if (first) {
+        x = targetX;
+        y = targetY;
+        paint();
+      }
+      if (!unsubscribe) unsubscribe = subscribeRaf(tick);
+    }
+
+    function hide() {
+      if (activeSlug === null) return;
+      activeSlug = null;
+      window.clearTimeout(enterTimer);
+      clearImageState();
+      preview.classList.remove("has-active");
+      unsubscribe?.();
+      unsubscribe = null;
+    }
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      setTarget(event.clientX, event.clientY);
+      const row = (event.target as Element | null)?.closest<HTMLElement>("li[data-slug]");
+      if (row?.dataset.slug) show(row.dataset.slug);
+    };
+    const onLeave = () => hide();
+    const onScroll = () => {
+      if (activeSlug !== null) needsPick = true;
+    };
+
+    list.addEventListener("pointermove", onMove);
+    list.addEventListener("pointerleave", onLeave);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    stopPreview = () => {
+      list.removeEventListener("pointermove", onMove);
+      list.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("scroll", onScroll);
+      hide();
+    };
+  }
+
   function onWorkLoad() {
+    if (sessionStorage.getItem(RETURN_KEY) === "1") {
+      document.querySelector(".work__list")?.classList.add("no-entrance");
+    }
+    initWorkPreview();
     initWorkList();
     const returning = document.querySelector(".work__list.is-returning");
     restoreWorkScroll(!returning);

@@ -46,6 +46,9 @@
     oy: number;
     curX: number;
     curY: number;
+    /** Origen del gather (posición visual al iniciar el swap). */
+    fromX: number;
+    fromY: number;
     /** Tamaño en reposo (px) para clampear dentro de la escena. */
     w: number;
     h: number;
@@ -65,8 +68,13 @@
       scene.setAttribute("data-constellation", "");
 
       const svg = scene.querySelector(".us__lines");
-      const node = scene.querySelector<HTMLElement>("[data-us-node]:not(.us__node--small)");
-      const small = scene.querySelector<HTMLElement>(".us__node--small");
+      const node =
+        scene.querySelector<HTMLElement>("[data-us-node]:not(.us__node--small)") ||
+        scene.querySelector<HTMLElement>("[data-us-node]");
+      const eyeBig = scene.querySelector<HTMLElement>("[data-eye-big]");
+      const small =
+        scene.querySelector<HTMLElement>(".ghost-eyes__small") ||
+        scene.querySelector<HTMLElement>(".us__node--small");
       if (!(svg instanceof SVGSVGElement) || !(node instanceof HTMLElement)) return;
 
       let items: Item[] = [];
@@ -197,7 +205,8 @@
         node.style.transform = "";
         fitInside();
 
-        const nodeRect = node.getBoundingClientRect();
+        const originEl = eyeBig ?? node;
+        const nodeRect = originEl.getBoundingClientRect();
         nodeVX = nodeRect.left + nodeRect.width / 2;
         nodeVY = nodeRect.top + nodeRect.height / 2;
 
@@ -256,6 +265,8 @@
             oy: 0,
             curX: 0,
             curY: 0,
+            fromX: 0,
+            fromY: 0,
             w: 0,
             h: 0,
             // Lag bajo y uniforme → sigue la órbita sin "perseguir" y temblar.
@@ -279,13 +290,11 @@
             lineMul = 0;
             swapMode = "grow";
             swapT0 = performance.now();
+            // Arranque en el nodo: líneas e imágenes crecen juntos hacia el reposo.
             items.forEach((item) => {
-              // Posición ya; opacity la anima ServicesPage (no forzar 0 inline que luego salte).
-              const sceneRect = scene.getBoundingClientRect();
-              item.el.style.left = `${item.curX - sceneRect.left}px`;
-              item.el.style.top = `${item.curY - sceneRect.top}px`;
-              item.el.style.transform = "translate(-50%, -50%)";
-              item.drawn = 1;
+              item.curX = nodeVX;
+              item.curY = nodeVY;
+              writeItem(item, 0.15, 0);
               renderLine(item, 0);
             });
           } else {
@@ -311,6 +320,11 @@
           event.detail?.done?.();
           return;
         }
+        // Parte de la posición visual actual (órbita), no del reposo.
+        items.forEach((item) => {
+          item.fromX = item.curX;
+          item.fromY = item.curY;
+        });
         swapDone = event.detail?.done;
         swapMode = "gather";
         swapT0 = performance.now();
@@ -418,9 +432,21 @@
         items.forEach((item, index) => {
           const local = t - LINES_START - item.order * LINE_STAGGER;
           const mul = itemSwapMul(item.order);
-          const lineP = easeOutExpo(clamp(local / duration, 0, 1)) * mul;
-          const appear = swapping ? 1 : clamp((lineP / Math.max(mul, 0.001) - 0.9) / 0.1, 0, 1);
+          const lineP = swapping ? mul : easeOutExpo(clamp(local / duration, 0, 1)) * mul;
+          const appear = swapping ? mul : clamp((lineP / Math.max(mul, 0.001) - 0.9) / 0.1, 0, 1);
           appears[index] = appear;
+
+          if (swapping) {
+            // Línea e imagen comparten el mismo punto (nodo ↔ origen/reposo).
+            const outX = swapMode === "gather" ? item.fromX : item.restX;
+            const outY = swapMode === "gather" ? item.fromY : item.restY;
+            item.curX = lerp(nodeVX, outX, mul);
+            item.curY = lerp(nodeVY, outY, mul);
+            const pop = lerp(0.15, 1, mul);
+            writeItem(item, pop, appear);
+            renderLine(item, lineP);
+            return;
+          }
 
           let targetX = item.restX;
           let targetY = item.restY;
@@ -440,20 +466,8 @@
           item.curX = lerp(item.curX, targetX, k);
           item.curY = lerp(item.curY, targetY, k);
 
-          // Durante el swap de servicio, ServicesPage anima opacity/translate.
-          if (!swapping) {
-            const pop = lerp(0.85, 1, appear);
-            writeItem(item, pop, appear);
-          } else {
-            // Solo actualiza posición para que las líneas apunten bien; no toca opacity.
-            const held = clampInScene(item.curX, item.curY, item, 1);
-            item.curX = held.x;
-            item.curY = held.y;
-            const sceneRect = scene.getBoundingClientRect();
-            item.el.style.left = `${item.curX - sceneRect.left}px`;
-            item.el.style.top = `${item.curY - sceneRect.top}px`;
-            item.drawn = 1;
-          }
+          const pop = lerp(0.85, 1, appear);
+          writeItem(item, pop, appear);
           renderLine(item, lineP);
         });
 

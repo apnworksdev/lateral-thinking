@@ -1,0 +1,219 @@
+/* Ojos + fantasma + wordmark (GIF LT-Signature-2026, color #7A7A7A).
+   --eye-d = diámetro del ojo grande; el resto escala desde el meta. */
+
+.ghost-eyes {
+  --eye-d: 78px;
+  --eye-color: #7a7a7a;
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ghost-eyes__big,
+.ghost-eyes__small {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--eye-color);
+  border-radius: 50%;
+}
+
+/* Centro del ojo grande = origen del nodo. */
+.ghost-eyes__big {
+  left: 0;
+  top: 0;
+  width: var(--eye-d);
+  height: var(--eye-d);
+  transform: translate(-50%, -50%);
+}
+
+/* Meta: +1.12·D x, −0.45·D y; 0.57·D × 0.62·D; inclinación tipo Services. */
+.ghost-eyes__small {
+  left: calc(var(--eye-d) * 1.12);
+  top: calc(var(--eye-d) * -0.45);
+  width: calc(var(--eye-d) * 0.57);
+  height: calc(var(--eye-d) * 0.62);
+  transform: translate(-50%, -50%) rotate(-41.94deg);
+}
+
+/* About / Services: mismo ancla que el antiguo .us__node. */
+.ghost-eyes--scene {
+  position: absolute;
+  z-index: 13;
+  left: 8%;
+  top: 52%;
+  opacity: 0;
+}
+
+/* ——— Logo completo ——— */
+.lt-logo {
+  --eye-d: 56px;
+  --eye-color: #7a7a7a;
+  --ghost-w: calc(var(--eye-d) * 140 / 42);
+  --ghost-h: calc(var(--eye-d) * 164 / 42);
+  position: relative;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  color: var(--eye-color);
+}
+
+.lt-logo .ghost-eyes {
+  --eye-d: inherit;
+  --eye-color: inherit;
+  z-index: 2;
+}
+
+.lt-logo__ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+.ghost__body {
+  position: absolute;
+  z-index: 1;
+  /* Ojo grande en (45, 55) del recorte 140×164. */
+  left: calc(var(--eye-d) * -45 / 42);
+  top: calc(var(--eye-d) * -55 / 42);
+  width: var(--ghost-w);
+  height: var(--ghost-h);
+  background: url("/intro/lateral-logo/ghost-body-sprite.png") 0 0 / 800% 100% no-repeat;
+  opacity: 0;
+  transform: scale(0.92);
+  transform-origin: calc(var(--eye-d) * 45 / 42) calc(var(--eye-d) * 55 / 42);
+  will-change: opacity, transform, background-position;
+}
+
+.lt-logo--complete .ghost__body,
+.lt-logo.is-ghost .ghost__body {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lt-logo.is-ghost-enter .ghost__body {
+  transition:
+    opacity 250ms var(--ease-out),
+    transform 250ms var(--ease-out);
+}
+
+.lt-logo:not(.lt-logo--still).lt-logo--complete .ghost__body,
+.lt-logo:not(.lt-logo--still).is-ghost .ghost__body {
+  animation: ghost-boil 1.6s steps(8) infinite;
+}
+
+.lt-logo--still .ghost__body {
+  animation: none !important;
+  background-position: 0 0;
+}
+
+@keyframes ghost-boil {
+  to {
+    background-position: 114.2857% 0;
+  }
+}
+
+.lt-logo__wordmark {
+  position: absolute;
+  z-index: 0;
+  /* Caja GIF [0,18]–[497,124]; ojo en (531, 55). */
+  left: calc(var(--eye-d) * -531 / 42);
+  top: calc(var(--eye-d) * -37 / 42);
+  width: calc(var(--eye-d) * 497 / 42);
+  height: calc(var(--eye-d) * 106 / 42);
+  object-fit: contain;
+  object-position: left center;
+  opacity: 0;
+  clip-path: inset(0 0 0 100%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.lt-logo--complete .lt-logo__wordmark,
+.lt-logo.is-wordmark .lt-logo__wordmark {
+  opacity: 1;
+  clip-path: inset(0 0 0 0);
+}
+
+.lt-logo.is-wordmark-enter .lt-logo__wordmark {
+  transition:
+    clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms linear;
+}
+
+/* Intro: el fantasma (recorte 140×164, ojo en 45,55) queda centrado → ojos un poco a la izquierda. */
+.lt-logo--intro {
+  position: fixed;
+  z-index: 13;
+  --eye-d: 56px;
+  /* Centro del ghost = (70, 82); ojo grande = (45, 55) → offset (−25, −27) en u. GIF. */
+  left: calc(50% - var(--eye-d) * 25 / 42);
+  top: calc(50% - var(--eye-d) * 27 / 42);
+  opacity: 0;
+}
+
+/* Home slot: alto del fantasma = 100px → eye-d = 100 × 42 / 164. */
+.home__logo {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - var(--eye-d) * 25 / 42);
+  top: 12%;
+  width: 0;
+  height: 0;
+  --eye-d: calc(100px * 42 / 164);
+  --eye-color: #fff;
+}
+
+.home__logo .lt-logo {
+  --eye-d: inherit;
+  --eye-color: inherit;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* Wordmark/cuerpo PNG grises → blanco sobre vídeo (A CONFIRMAR). */
+.home__logo .lt-logo__wordmark,
+.home__logo .ghost__body {
+  filter: brightness(0) invert(1);
+}
+
+.home__logo .ghost-eyes__big,
+.home__logo .ghost-eyes__small {
+  background: #fff;
+}
+
+@media (max-width: 1023px) {
+  .lt-logo--intro {
+    --eye-d: clamp(28px, 8vw, 42px);
+  }
+
+  .home__logo {
+    top: 10%;
+    /* Máx. 100px de alto; en estrecho limita al ~80% del ancho útil del GIF (626). */
+    --eye-d: min(calc(100px * 42 / 164), calc((100vw - 100px) * 42 / 626 * 0.8));
+  }
+
+  .ghost-eyes--scene {
+    --eye-d: 48px;
+    left: 41.2%;
+    top: 52.2%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-logo .ghost__body {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .lt-logo__wordmark {
+    transition: none !important;
+  }
+}
+
+html.lt-ghost-paused .ghost__body {
+  animation-play-state: paused !important;
+}

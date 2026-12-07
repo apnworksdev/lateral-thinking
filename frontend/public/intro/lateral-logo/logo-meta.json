@@ -1,0 +1,57 @@
+{
+  "source": "LT-Signature-2026.gif",
+  "size": [
+    626,
+    164
+  ],
+  "frames": 8,
+  "frameDurationMs": 200,
+  "loop": true,
+  "color": "#7A7A7A",
+  "wordmark": {
+    "file": "wordmark.png",
+    "boxInGif": [
+      0,
+      18,
+      497,
+      124
+    ]
+  },
+  "ghostCrop": {
+    "xInGif": 486,
+    "size": [
+      140,
+      164
+    ],
+    "note": "ghost-body-*.png, eyes.png y el sprite usan este recorte: x=486..626 del GIF"
+  },
+  "eyesInGhostCrop": {
+    "big": {
+      "center": [
+        45,
+        55
+      ],
+      "diameter": 42,
+      "shape": "círculo relleno"
+    },
+    "small": {
+      "center": [
+        92,
+        36
+      ],
+      "size": [
+        24,
+        26
+      ],
+      "shape": "ojo pequeño inclinado"
+    }
+  },
+  "spriteSheet": {
+    "file": "ghost-body-sprite.png",
+    "frameSize": [
+      140,
+      164
+    ],
+    "cols": 8
+  }
+}

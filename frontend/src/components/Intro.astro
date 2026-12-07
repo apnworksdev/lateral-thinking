@@ -1,17 +1,12 @@
 ---
 import { urlFor } from "../utils/image";
 import { getIntroPage } from "../utils/sanity";
+import LtLogo from "./LtLogo.astro";
 import "../styles/pages/about.css";
 
-type NodeVariant = "logo" | "thinker" | "both";
-interface Props {
-  nodeVariant?: NodeVariant;
-}
-
-const { nodeVariant = "logo" } = Astro.props;
 const page = await getIntroPage();
 
-/* Posiciones originales de la prehome (reposo). El follow del ratón las mueve por toda la página. */
+/* Posiciones de reposo (φ = 0). El giro 1.3 proyecta alrededor del nodo. */
 const slots = [
   { x: 28, y: 16, w: 150 },
   { x: 42, y: 7, w: 96 },
@@ -60,15 +55,7 @@ const images = (page?.images ?? []).flatMap((image) => {
       <div class="us">
         <div class="us__scene" data-us-scene>
           <svg class="us__lines" aria-hidden="true"></svg>
-          <div class="us__node" data-us-node data-node-variant={nodeVariant} aria-hidden="true">
-            {/* Misma marca que .menu__mark (/logos/mark.svg), no el placeholder. */}
-            {(nodeVariant === "logo" || nodeVariant === "both") && (
-              <span class="us__node-mark us__node-mark--lateral"></span>
-            )}
-            {(nodeVariant === "thinker" || nodeVariant === "both") && (
-              <span class="us__node-mark us__node-mark--thinker"></span>
-            )}
-          </div>
+          <LtLogo class="lt-logo--intro" animate={false} />
           <ul class="us__gallery">
             {images.map((image, index) => {
               const spot = place(index);

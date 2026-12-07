@@ -1,0 +1,32 @@
+---
+import GhostEyes from "./GhostEyes.astro";
+
+interface Props {
+  class?: string;
+  /** Start with ghost body + wordmark visible (home / reduced). */
+  complete?: boolean;
+  /** Animate ghost body (CSS sprite). */
+  animate?: boolean;
+}
+
+const { class: className = "", complete = false, animate = true } = Astro.props;
+---
+
+<div
+  class:list={["lt-logo", complete && "lt-logo--complete", !animate && "lt-logo--still", className]}
+  data-lt-logo
+  aria-hidden="true"
+>
+  <img
+    class="lt-logo__wordmark"
+    src="/intro/lateral-logo/wordmark.png"
+    alt=""
+    width="497"
+    height="106"
+    draggable="false"
+  />
+  <div class="lt-logo__ghost">
+    <span class="ghost__body" data-ghost-body></span>
+    <GhostEyes asNode />
+  </div>
+</div>

@@ -8,6 +8,7 @@ html:has(.home--landing) .banner {
 }
 
 .home {
+  position: relative;
   height: 100dvh;
   overflow: hidden;
 }
@@ -22,8 +23,85 @@ html:has(.home--landing) .banner {
   z-index: -1;
 }
 
+/* Fondo oscuro detrás del vídeo/frame: evita franjas blancas al cargar. */
+html:has(.home__vimeo-wrap),
+html:has(.home__media--video) {
+  --page-bg: #101112;
+}
+
+/* Vimeo cover: wrapper recorta; iframe 16:9 + scale para recortar letterbox interno. */
+.home__vimeo-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #101112;
+}
+
+.home__poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 500ms var(--ease-soft);
+}
+
+.home__vimeo-wrap.is-ready .home__poster {
+  opacity: 0;
+}
+
+.home__vimeo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: max(100vw, calc(100dvh * 16 / 9));
+  height: max(100dvh, calc(100vw * 9 / 16));
+  border: 0;
+  opacity: 0;
+  /* scale > 1: recorta barras negras/blancas que el player mete dentro del iframe */
+  transform: translate(-50%, -50%) scale(1.35);
+  transition: opacity 500ms var(--ease-soft);
+}
+
+.home__vimeo-wrap.is-ready .home__vimeo {
+  opacity: 1;
+}
+
 .home__media--mobile {
   display: none;
+}
+
+/* Ken Burns lento sobre la imagen de fondo (no el poster de vídeo). */
+img.home__media:not(.home__poster) {
+  transform-origin: 50% 50%;
+  will-change: transform;
+  animation: home-ken-burns 20s var(--ease-inout) infinite alternate;
+}
+
+@keyframes home-ken-burns {
+  from {
+    transform: scale(1);
+  }
+
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img.home__media:not(.home__poster) {
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .home__vimeo,
+  .home__poster {
+    transition: none !important;
+  }
 }
 
 .home__content {
@@ -37,6 +115,9 @@ html:has(.home--landing) .banner {
   width: 35vw;
   max-width: 800px;
   margin: 0 auto;
+  /* Hueco para [data-home-logo] encima del titular. */
+  padding-top: 7vh;
+  box-sizing: border-box;
   /* Ritmo vertical único: headline → meta (row-gap) y secondary ↔ highlight (gap del meta). */
   --home-gap-block: 30px;
   --home-gap-meta: 20px;
@@ -54,17 +135,12 @@ html:has(.home--landing) .banner {
   text-transform: uppercase;
 }
 
-.home__meta.is-pending {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .home__headline {
   margin: 0;
   color: var(--color-white);
   padding-right: 50px;
   width: 100%;
+  overflow: hidden;
 }
 
 .home__headline,
@@ -75,8 +151,11 @@ html:has(.home--landing) .banner {
   font-feature-settings: "kern" 1;
 }
 
-/* Solo el span de contenido (no el overlay .home__type, que es absolute inset 0). */
-.home__headline > span {
+.home__headline-rise {
+  display: block;
+}
+
+.home__headline-rise > span {
   background-color: var(--color-grey-dark);
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -87,64 +166,71 @@ html:has(.home--landing) .banner {
   text-decoration: none;
 }
 
-.home__headline .home__type,
-.home__secondary .home__type,
-.home__highlight .home__type {
-  color: var(--color-white);
-  -webkit-text-fill-color: var(--color-white);
-  background: none;
-  background-color: transparent;
-}
-
-/* El span clonado dentro del overlay no debe llevar el gris de bloque. */
-.home__headline.is-typing .home__type > span {
-  background-color: transparent;
-  color: inherit;
-  -webkit-text-fill-color: inherit;
-}
-
-/* El gris del meta solo crece con el ink tipado, no la barra entera. */
-.home__secondary.is-typing,
-.home__highlight.is-typing {
-  background-color: transparent;
-}
-
-.home__ink {
-  display: inline;
-}
-
-/* El fondo crece con el texto: inline + clone repite padding/fondo en cada línea. */
-.home__headline.is-typing .home__ink.is-on,
-.home__secondary.is-typing .home__ink.is-on,
-.home__highlight.is-typing .home__ink.is-on {
-  background-color: var(--color-grey-dark);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  color: var(--color-white);
-  -webkit-text-fill-color: var(--color-white);
-}
-
-@media (scripting: none) {
-  .home__headline.is-typing {
-    color: var(--color-white);
-  }
-
-  .home__headline.is-typing > span {
-    background-color: var(--color-grey-dark);
-  }
-
-  .home__secondary.is-typing,
-  .home__highlight.is-typing {
-    color: var(--color-white);
-    background-color: var(--color-grey-dark);
-  }
-}
-
 .home__secondary,
 .home__highlight {
   margin: 0;
   font-size: 20px;
   background-color: var(--color-grey-dark);
+}
+
+/* Entrada: titular sube por máscara; meta / CTA entran con fade + rise (≈650ms). */
+.home:not(.home--ready) .home__headline-rise {
+  transform: translateY(110%);
+}
+
+.home:not(.home--ready) .home__meta,
+.home:not(.home--ready) .contact-cta {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.home.home--ready:not(.home--instant) .home__headline-rise {
+  animation: home-rise 600ms var(--ease-out) both;
+}
+
+.home.home--ready:not(.home--instant) .contact-cta {
+  animation: home-fade-rise 480ms var(--ease-soft) 160ms both;
+}
+
+.home.home--ready:not(.home--instant) .home__meta {
+  animation: home-fade-rise 480ms var(--ease-soft) 240ms both;
+}
+
+@keyframes home-rise {
+  from {
+    transform: translateY(110%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes home-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home:not(.home--ready) .home__headline-rise,
+  .home:not(.home--ready) .home__meta,
+  .home:not(.home--ready) .contact-cta {
+    transform: none;
+    opacity: 1;
+  }
+
+  .home.home--ready:not(.home--instant) .home__headline-rise,
+  .home.home--ready:not(.home--instant) .home__meta,
+  .home.home--ready:not(.home--instant) .contact-cta {
+    animation: none !important;
+  }
 }
 
 @media (max-width: 1500px) and (min-width: 820px) {

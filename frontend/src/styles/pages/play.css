@@ -1,4 +1,5 @@
 html:has(.play) {
+  --page-bg: var(--color-black);
   background-color: var(--color-black);
   overflow: hidden;
   overscroll-behavior: none;

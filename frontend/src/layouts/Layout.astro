@@ -6,6 +6,7 @@ import GameOverlay from "../components/GameOverlay.astro";
 import "../styles/fonts.css";
 import "../styles/global.css";
 import "../styles/navigation.css";
+import "../styles/pages/lt-logo.css";
 
 interface Props {
   title: string;
@@ -60,12 +61,25 @@ const visualEditingEnabled =
 
   </head>
   <body>
-    <script is:inline>
-      var seenIntro = document.cookie.split("; ").some(function (part) {
-        return part.indexOf("lt-intro=") === 0;
-      });
-      if (!seenIntro) document.documentElement.classList.add("intro-open");
+    <script is:inline define:vars={{ isDev: import.meta.env.DEV }}>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        if (isDev && params.get("intro") === "1") {
+          document.cookie = "lt-intro=; Max-Age=0; Path=/; SameSite=Lax";
+          try {
+            sessionStorage.removeItem("lt-home-enter-home");
+          } catch (e) {}
+          document.documentElement.classList.add("intro-open");
+          return;
+        }
+        var seenIntro = document.cookie.split("; ").some(function (part) {
+          return part.indexOf("lt-intro=") === 0;
+        });
+        if (!seenIntro) document.documentElement.classList.add("intro-open");
+      })();
     </script>
+    {/* Fondo a pantalla completa para la VT (sin “agujeros” de main/menú). */}
+    <div class="page-bg" aria-hidden="true"></div>
     <Intro />
     <GameOverlay />
     <VisualEditing enabled={visualEditingEnabled} />

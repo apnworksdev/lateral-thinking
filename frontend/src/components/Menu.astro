@@ -36,25 +36,25 @@ const items = [
   <div class="menu__nav">
     <ul class="menu__list">
       {
-        items.map((item) => (
-          <li>
-            <a
-              href={item.href}
-              data-menu-link={item.href}
-              aria-current={
-                item.href === "/"
-                  ? currentPath === "/"
-                    ? "page"
-                    : undefined
-                  : currentPath === item.href || currentPath.startsWith(`${item.href}/`)
-                    ? "page"
-                    : undefined
-              }
-            >
-              <span class="menu__bracket" aria-hidden="true">[</span>{" "}{item.label}{" "}<span class="menu__bracket" aria-hidden="true">]</span>
-            </a>
-          </li>
-        ))
+        items.map((item) => {
+          const current =
+            item.href === "/"
+              ? currentPath === "/"
+              : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
+          return (
+            <li>
+              <a
+                href={item.href}
+                data-menu-link={item.href}
+                aria-current={current ? "page" : undefined}
+                aria-disabled={current ? "true" : undefined}
+                tabindex={current ? -1 : undefined}
+              >
+                <span class="menu__bracket" aria-hidden="true">[</span>{" "}{item.label}{" "}<span class="menu__bracket" aria-hidden="true">]</span>
+              </a>
+            </li>
+          );
+        })
       }
     </ul>
     <span class="menu__brand" aria-hidden="true"></span>
@@ -100,4 +100,21 @@ const items = [
   document.addEventListener("lt:services-tease", startTease);
   document.addEventListener("astro:page-load", syncTease);
   syncTease();
+
+  // Página actual: no navegar de nuevo (ni con teclado si el foco llega de otro modo).
+  if (document.documentElement.dataset.menuCurrentGuard !== "true") {
+    document.documentElement.dataset.menuCurrentGuard = "true";
+    document.addEventListener(
+      "click",
+      (event) => {
+        const link = (event.target as Element | null)?.closest?.(
+          '.menu__list a[aria-current="page"]',
+        );
+        if (!(link instanceof HTMLAnchorElement)) return;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      true,
+    );
+  }
 </script>

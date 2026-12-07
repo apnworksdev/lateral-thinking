@@ -34,10 +34,15 @@ export default defineType({
     }),
     defineField({
       name: 'image',
-      title: 'Imagen',
+      title: 'Imagen / Frame',
       type: 'image',
+      description:
+        'Fondo si eliges Imagen. Con Vimeo o vídeo subido, es el frame que se ve mientras carga el vídeo.',
       options: {hotspot: true},
-      hidden: ({parent}) => parent?.backgroundType !== 'image',
+      hidden: ({parent}) =>
+        parent?.backgroundType !== 'image' &&
+        parent?.backgroundType !== 'vimeo' &&
+        parent?.backgroundType !== 'file',
       fields: [
         defineField({
           name: 'alt',

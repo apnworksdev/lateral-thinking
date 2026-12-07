@@ -400,7 +400,7 @@ html:not(.intro-open) .intro {
   transition: opacity 280ms var(--ease-inout);
 }
 
-.intro .us__node,
+.intro .lt-logo--intro,
 .intro .us__gallery li {
   opacity: 0;
 }
@@ -409,7 +409,7 @@ html:not(.intro-open) .intro {
   pointer-events: none;
 }
 
-/* La escena sigue el layout original; overflow visible deja que el follow cruce toda la página. */
+/* Layout de reposo (φ=0); el JS proyecta con perspectiva alrededor del nodo. */
 .intro .us {
   overflow: visible;
   height: 100%;
@@ -431,61 +431,8 @@ html:not(.intro-open) .intro {
   stroke-opacity: 0;
 }
 
-.intro .us__node {
-  position: fixed;
-  /* Por debajo de las fotos (ellas ≥ 20) para que al pasar cerca no lo tapen al revés. */
-  z-index: 5;
-  left: 50%;
-  top: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 78px;
-  height: 78px;
-  /* Disco gris: las líneas pasan por detrás; el mark va en blanco encima. */
-  background: #8b8d8c;
-  border: 0;
-  border-radius: 50%;
-  will-change: transform, opacity;
-}
-
-/* Misma técnica que .menu__mark: máscara SVG + color. */
-.intro .us__node-mark {
-  display: block;
-  flex: none;
-  background-color: #fff;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-}
-
-.intro .us__node-mark--lateral {
-  /* /logos/mark.svg como .menu__mark; en el centro hace falta -90° (en el menú el padre ya está girado). */
-  width: 50px;
-  height: 42px;
-  -webkit-mask-image: url("/logos/mark.svg");
-  mask-image: url("/logos/mark.svg");
-  transform: rotate(90deg);
-}
-
-.intro .us__node-mark--thinker {
-  width: 42px;
-  height: 50px;
-  -webkit-mask-image: url("/placeholders/thinker.svg");
-  mask-image: url("/placeholders/thinker.svg");
-}
-
-.intro .us__node[data-node-variant="both"] .us__node-mark {
-  width: 28px;
-  height: 34px;
-}
-
+/* Ojos del intro: ver lt-logo.css (.lt-logo--intro). Z: líneas < fondo < ojos < delante. */
 .intro .us__gallery li {
-  z-index: 200;
   will-change: transform, opacity;
 }
 
@@ -518,14 +465,6 @@ html:not(.intro-open) .intro {
     height: 100%;
     min-height: 0;
   }
-
-  .intro .us__node {
-    left: 41.2%;
-    top: 52.2%;
-    width: 17.6vw;
-    height: 17.6vw;
-  }
-
 
   .intro .us__gallery li:nth-child(1) { left: 54.5%; top: 7.6%; width: 25.1%; }
   .intro .us__gallery li:nth-child(2) { left: 85.3%; top: 9.8%; width: 19.5%; }
