@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import { VisualEditing } from "@sanity/astro/visual-editing";
 import Intro from "../components/Intro.astro";
+import GameOverlay from "../components/GameOverlay.astro";
 import "../styles/fonts.css";
 import "../styles/global.css";
 import "../styles/navigation.css";
@@ -66,6 +67,7 @@ const visualEditingEnabled =
       if (!seenIntro) document.documentElement.classList.add("intro-open");
     </script>
     <Intro />
+    <GameOverlay />
     <VisualEditing enabled={visualEditingEnabled} />
     <div class:list={[!fullBleed && "mx-auto sm:max-w-3xl sm:px-5"]}>
       {

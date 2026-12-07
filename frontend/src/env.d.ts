@@ -9,4 +9,5 @@ interface ImportMetaEnv {
   readonly PUBLIC_HUBSPOT_FORM_CLIENTS?: string;
   readonly PUBLIC_HUBSPOT_FORM_TALENT?: string;
   readonly PUBLIC_HUBSPOT_FORM_TREND?: string;
+  readonly PUBLIC_HUBSPOT_FORM_NEWSLETTER?: string;
 }

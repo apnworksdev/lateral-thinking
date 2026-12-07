@@ -28,8 +28,13 @@ html:has(.play) {
 }
 
 .play__back {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--color-white);
+  font: inherit;
   text-decoration: none;
+  cursor: pointer;
   transition: color var(--d-fast) var(--ease-soft);
 }
 

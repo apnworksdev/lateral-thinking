@@ -248,7 +248,8 @@ nav.menu.bull-5-mono,
 aside.banner.bull-5-mono,
 .work__filters.bull-5-mono,
 .project__chrome.bull-5-mono,
-.archive__filters.bull-5-mono {
+.archive__filters.bull-5-mono,
+.contact-trend.bull-5-mono {
   font-size: var(--font-bull-size);
 }
 
@@ -347,7 +348,8 @@ aside.banner.bull-5-mono,
   aside.banner.bull-5-mono,
   .work__filters.bull-5-mono,
   .project__chrome.bull-5-mono,
-  .archive__filters.bull-5-mono {
+  .archive__filters.bull-5-mono,
+  .contact-trend.bull-5-mono {
     font-size: 12px;
   }
 

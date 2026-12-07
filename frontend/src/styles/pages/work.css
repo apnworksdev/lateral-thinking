@@ -5,7 +5,7 @@
 .work__filters {
   position: fixed;
   top: 0;
-  right: 70px;
+  right: 50px;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -40,8 +40,15 @@
   flex-shrink: 0;
 }
 
+/* Misma área táctil que .archive__filters (44×44). */
 .work__filters button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: color var(--d-fast) var(--ease-soft);
 }
 
@@ -500,6 +507,7 @@ html.project-viewer-open body {
 
   .work__filters {
     right: 30px;
+    gap: 36px;
     padding: 20px 0;
   }
 
@@ -628,7 +636,7 @@ html.project-viewer-open body {
 .project__chrome {
   position: fixed;
   top: 0;
-  right: 70px;
+  right: 50px;
   z-index: 3;
   display: flex;
   flex-direction: column;

@@ -42,11 +42,17 @@ function headlineDescription(headline?: string | PortableTextBlock[]) {
   {
     contactWithMaps ? (
       <>
-        <HomePage home={contactWithMaps} typewriterSessionKey="contact" />
-        <div class="contact-extras">
-          <button type="button" class="contact-extras__open bull-5-mono" data-open-form>
-            [ Have an extraordinary idea? Let’s make it happen ]
+        <HomePage home={contactWithMaps} typewriterSessionKey="contact">
+          <button
+            type="button"
+            slot="after-headline"
+            class="contact-cta bull-5-mono"
+            data-open-form
+          >
+            <span class="contact-cta__line">Have an extraordinary idea? [Make it happen]</span>
           </button>
+        </HomePage>
+        <div class="contact-trend bull-5-mono">
           <TrendReportForm />
         </div>
         <ContactForm title={formTitle} fixed />

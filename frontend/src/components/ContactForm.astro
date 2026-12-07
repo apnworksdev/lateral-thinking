@@ -14,107 +14,109 @@ const { title, sanity, fixed = false } = Astro.props;
     <button type="button" class="us-form__back bull-5-mono bull-5-mono--sm" data-close-form>
       [X] BACK
     </button>
-    {title && (
-      <h2 class="us-form__title neu-haas-display" data-typewriter-desktop data-sanity={sanity}>
-        {title}
-      </h2>
-    )}
+    <div class="us-form__content">
+      {title && (
+        <h2 class="us-form__title neu-haas-display" data-typewriter-desktop data-sanity={sanity}>
+          {title}
+        </h2>
+      )}
 
-    <div class="us-tabs bull-5-mono" role="tablist" aria-label="Contact form type">
-      <button
-        type="button"
-        role="tab"
-        id="contact-tab-clients"
-        class="us-tabs__tab is-active"
-        aria-selected="true"
-        aria-controls="contact-panel-clients"
-        data-tab="clients"
-      >
-        [ Clients ]
-      </button>
-      <button
-        type="button"
-        role="tab"
-        id="contact-tab-talent"
-        class="us-tabs__tab"
-        aria-selected="false"
-        aria-controls="contact-panel-talent"
-        tabindex="-1"
-        data-tab="talent"
-      >
-        [ Talent ]
-      </button>
-    </div>
-
-    <div class="us-tabs__panels">
-      <div
-        class="us-tabs__panel is-active"
-        role="tabpanel"
-        id="contact-panel-clients"
-        aria-labelledby="contact-tab-clients"
-        data-tab-panel="clients"
-      >
-        <div class="us-tabs__inner">
-          <form class="us-form__fields" data-contact-form="clients">
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Name</span>
-              <input name="name" type="text" autocomplete="name" required />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Company</span>
-              <input name="company" type="text" autocomplete="organization" />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Email</span>
-              <input name="email" type="email" autocomplete="email" required />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">What are you looking for?</span>
-              <input name="lookingFor" type="text" />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Where is it happening?</span>
-              <input name="where" type="text" />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Tell us about your project</span>
-              <textarea name="project" rows="5" required></textarea>
-            </label>
-            <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
-            <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
-          </form>
-        </div>
+      <div class="us-tabs bull-5-mono" role="tablist" aria-label="Contact form type">
+        <button
+          type="button"
+          role="tab"
+          id="contact-tab-clients"
+          class="us-tabs__tab is-active"
+          aria-selected="true"
+          aria-controls="contact-panel-clients"
+          data-tab="clients"
+        >
+          [ Clients ]
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="contact-tab-talent"
+          class="us-tabs__tab"
+          aria-selected="false"
+          aria-controls="contact-panel-talent"
+          tabindex="-1"
+          data-tab="talent"
+        >
+          [ Talent ]
+        </button>
       </div>
 
-      <div
-        class="us-tabs__panel"
-        role="tabpanel"
-        id="contact-panel-talent"
-        aria-labelledby="contact-tab-talent"
-        data-tab-panel="talent"
-        inert
-      >
-        <div class="us-tabs__inner">
-          <form class="us-form__fields" data-contact-form="talent">
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Name</span>
-              <input name="name" type="text" autocomplete="name" required />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Email</span>
-              <input name="email" type="email" autocomplete="email" required />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Portfolio URL</span>
-              <input name="portfolio" type="url" inputmode="url" placeholder="https://" />
-            </label>
-            <label class="us-form__field">
-              <span class="bull-5-mono bull-5-mono--sm">Message</span>
-              <textarea name="message" rows="5" required></textarea>
-            </label>
-            <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
-            <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
-          </form>
+      <div class="us-tabs__panels">
+        <div
+          class="us-tabs__panel is-active"
+          role="tabpanel"
+          id="contact-panel-clients"
+          aria-labelledby="contact-tab-clients"
+          data-tab-panel="clients"
+        >
+          <div class="us-tabs__inner">
+            <form class="us-form__fields" data-contact-form="clients">
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Name</span>
+                <input name="name" type="text" autocomplete="name" required />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Company</span>
+                <input name="company" type="text" autocomplete="organization" />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Email</span>
+                <input name="email" type="email" autocomplete="email" required />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">What are you looking for?</span>
+                <input name="lookingFor" type="text" />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Where is it happening?</span>
+                <input name="where" type="text" />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Tell us about your project</span>
+                <textarea name="project" rows="5" required></textarea>
+              </label>
+              <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
+              <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
+            </form>
+          </div>
+        </div>
+
+        <div
+          class="us-tabs__panel"
+          role="tabpanel"
+          id="contact-panel-talent"
+          aria-labelledby="contact-tab-talent"
+          data-tab-panel="talent"
+          inert
+        >
+          <div class="us-tabs__inner">
+            <form class="us-form__fields" data-contact-form="talent">
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Name</span>
+                <input name="name" type="text" autocomplete="name" required />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Email</span>
+                <input name="email" type="email" autocomplete="email" required />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Portfolio URL</span>
+                <input name="portfolio" type="url" inputmode="url" placeholder="https://" />
+              </label>
+              <label class="us-form__field">
+                <span class="bull-5-mono bull-5-mono--sm">Message</span>
+                <textarea name="message" rows="5" required></textarea>
+              </label>
+              <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
+              <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
+            </form>
+          </div>
         </div>
       </div>
     </div>

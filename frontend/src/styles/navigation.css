@@ -213,6 +213,12 @@
 .menu__mark {
   width: 16px;
   height: 19px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
 }
 
 .menu__mark::before {

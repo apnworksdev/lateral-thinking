@@ -150,6 +150,7 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
         </h1>
       )
     }
+    <slot name="after-headline" />
     {
       (home.secondaryText || home.highlight) && (
         <div class="home__meta bull-5-mono is-pending">

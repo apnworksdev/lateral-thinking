@@ -5,7 +5,7 @@
  * Los IDs son públicos (PUBLIC_*): el endpoint de envíos de HubSpot no requiere token.
  */
 
-export type HubspotFormKind = "clients" | "talent" | "trend";
+export type HubspotFormKind = "clients" | "talent" | "trend" | "newsletter";
 
 const portalId = import.meta.env.PUBLIC_HUBSPOT_PORTAL_ID;
 
@@ -13,6 +13,7 @@ const formGuids: Record<HubspotFormKind, string | undefined> = {
   clients: import.meta.env.PUBLIC_HUBSPOT_FORM_CLIENTS,
   talent: import.meta.env.PUBLIC_HUBSPOT_FORM_TALENT,
   trend: import.meta.env.PUBLIC_HUBSPOT_FORM_TREND,
+  newsletter: import.meta.env.PUBLIC_HUBSPOT_FORM_NEWSLETTER,
 };
 
 export function isHubspotConfigured(kind: HubspotFormKind) {

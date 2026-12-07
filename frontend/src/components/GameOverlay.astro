@@ -1,0 +1,241 @@
+---
+/**
+ * LT Chaos game overlay. Opened from .menu__mark [data-open-game].
+ * Win → newsletter email form (PUBLIC_HUBSPOT_FORM_NEWSLETTER).
+ */
+import "../styles/pages/game.css";
+
+const categories = [
+  { id: "cables", src: "/game/01_cables@4x.png" },
+  { id: "gaffer", src: "/game/02_gaffer@4x.png" },
+  { id: "walkie", src: "/game/03_walkie@4x.png" },
+  { id: "foco", src: "/game/04_foco@4x.png" },
+  { id: "flightcase", src: "/game/05_flightcase@4x.png" },
+  { id: "zapatilla", src: "/game/06_zapatilla@4x.png" },
+  { id: "skate", src: "/game/07_skate@4x.png" },
+  { id: "pase", src: "/game/08_pase@4x.png" },
+] as const;
+---
+
+<div class="lt-game" data-lt-game hidden>
+  <div class="lt-game__panel" role="dialog" aria-modal="true" aria-label="Lateral Thinking game">
+    <header class="lt-game__top bull-5-mono">
+      <p class="lt-game__stat">
+        <span>Time</span>
+        <span data-lt-time>00:45</span>
+        <span class="lt-game__bar" aria-hidden="true"><span data-lt-bar></span></span>
+      </p>
+      <p class="lt-game__stat">
+        <span>Score</span>
+        <span data-lt-score>000</span>
+      </p>
+      <button type="button" class="lt-game__close" data-lt-close>[ X ]</button>
+    </header>
+
+    <div class="lt-game__stage">
+      <canvas class="lt-game__canvas" data-lt-canvas></canvas>
+
+      <div class="lt-game__overlay" data-lt-win hidden>
+        <div class="lt-game__card">
+          <h2 class="lt-game__card-title neu-haas-display">Chaos cleared</h2>
+          <form class="lt-game__form bull-5-mono" data-lt-newsletter>
+            <label>
+              <span class="bull-5-mono bull-5-mono--sm">Subscribe to our newsletter</span>
+              <input name="email" type="email" autocomplete="email" required />
+            </label>
+            <div class="lt-game__actions">
+              <button type="submit" class="lt-game__btn">[ Subscribe ]</button>
+              <button type="button" class="lt-game__btn" data-lt-replay>[ Play again ]</button>
+            </div>
+            <p class="lt-game__status" data-lt-news-status role="status"></p>
+          </form>
+        </div>
+      </div>
+
+      <div class="lt-game__overlay" data-lt-lose hidden>
+        <div class="lt-game__card">
+          <h2 class="lt-game__card-title neu-haas-display">Time’s up</h2>
+          <div class="lt-game__actions">
+            <button type="button" class="lt-game__btn bull-5-mono" data-lt-replay>[ Retry ]</button>
+            <button type="button" class="lt-game__btn bull-5-mono" data-lt-close>[ Close ]</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="lt-game__bottom bull-5-mono">
+      <p class="lt-game__goal">Clear all chaos to win</p>
+      <ul class="lt-game__inventory">
+        {
+          categories.map((cat) => (
+            <li class="lt-game__item">
+              <span class="lt-game__icon" aria-hidden="true">
+                <img src={cat.src} alt="" width="48" height="48" decoding="async" />
+              </span>
+              <span class="lt-game__count" data-lt-count={cat.id}>0/8</span>
+            </li>
+          ))
+        }
+      </ul>
+    </footer>
+  </div>
+</div>
+
+<script>
+  import {
+    createLtGame,
+    CATEGORIES,
+    preloadGameSprites,
+    type CategoryId,
+  } from "../scripts/lt-game";
+  import { isHubspotConfigured, submitToHubspot } from "../scripts/hubspot";
+
+  void preloadGameSprites();
+
+  let game: ReturnType<typeof createLtGame> | null = null;
+  let gameCanvas: HTMLCanvasElement | null = null;
+  let lastFocus: HTMLElement | null = null;
+
+  function root() {
+    return document.querySelector<HTMLElement>("[data-lt-game]");
+  }
+
+  function ensureGame() {
+    const overlay = root();
+    const canvas = overlay?.querySelector<HTMLCanvasElement>("[data-lt-canvas]");
+    if (!overlay || !canvas) return null;
+    if (game && gameCanvas === canvas) return game;
+
+    game?.stop();
+    gameCanvas = canvas;
+
+    const counters = {} as Record<CategoryId, HTMLElement>;
+    for (const cat of CATEGORIES) {
+      const el = overlay.querySelector<HTMLElement>(`[data-lt-count="${cat.id}"]`);
+      if (el) counters[cat.id] = el;
+    }
+
+    const timeEl = overlay.querySelector<HTMLElement>("[data-lt-time]");
+    const barEl = overlay.querySelector<HTMLElement>("[data-lt-bar]");
+    const scoreEl = overlay.querySelector<HTMLElement>("[data-lt-score]");
+    const winPanel = overlay.querySelector<HTMLElement>("[data-lt-win]");
+    const losePanel = overlay.querySelector<HTMLElement>("[data-lt-lose]");
+    if (!timeEl || !barEl || !scoreEl || !winPanel || !losePanel) return null;
+
+    game = createLtGame(
+      canvas,
+      { timeEl, barEl, scoreEl, counters, winPanel, losePanel },
+      () => {},
+      () => {},
+    );
+    return game;
+  }
+
+  function openGame() {
+    const overlay = root();
+    if (!overlay) return;
+    const instance = ensureGame();
+    if (!instance) return;
+
+    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    overlay.hidden = false;
+    document.documentElement.classList.add("lt-game-open");
+    requestAnimationFrame(() => {
+      instance.resize();
+      instance.start();
+      overlay.querySelector<HTMLElement>("[data-lt-close]")?.focus();
+    });
+  }
+
+  function closeGame() {
+    const overlay = root();
+    if (!overlay) return;
+    game?.stop();
+    overlay.hidden = true;
+    document.documentElement.classList.remove("lt-game-open");
+    lastFocus?.focus();
+  }
+
+  function replay() {
+    ensureGame()?.start();
+  }
+
+  function bind() {
+    if (document.documentElement.dataset.ltGameBound === "true") return;
+    document.documentElement.dataset.ltGameBound = "true";
+
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      if (target.closest("[data-open-game]")) {
+        event.preventDefault();
+        openGame();
+        return;
+      }
+      if (target.closest("[data-lt-close]")) {
+        event.preventDefault();
+        closeGame();
+        return;
+      }
+      if (target.closest("[data-lt-replay]")) {
+        event.preventDefault();
+        replay();
+      }
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      const overlay = root();
+      if (!overlay || overlay.hidden) return;
+      closeGame();
+    });
+
+    window.addEventListener("resize", () => {
+      const overlay = root();
+      if (!overlay || overlay.hidden) return;
+      game?.resize();
+    });
+
+    document.addEventListener("submit", async (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.matches("[data-lt-newsletter]")) return;
+      event.preventDefault();
+
+      const status = form.querySelector<HTMLElement>("[data-lt-news-status]");
+      const email = String(new FormData(form).get("email") ?? "");
+      if (status) status.textContent = "Sending…";
+
+      if (!isHubspotConfigured("newsletter") || !(await submitToHubspot("newsletter", { email }))) {
+        if (status) {
+          status.textContent = isHubspotConfigured("newsletter")
+            ? "Something went wrong. Try again."
+            : "Thanks — newsletter signup isn’t connected yet.";
+        }
+        if (!isHubspotConfigured("newsletter")) form.reset();
+        return;
+      }
+
+      form.reset();
+      if (status) status.textContent = "You’re in. Thanks for clearing the chaos.";
+    });
+  }
+
+  bind();
+  document.addEventListener("astro:page-load", () => {
+    // Re-query DOM after VT; recreate controller if canvas was swapped.
+    const overlay = root();
+    if (!overlay) return;
+    if (!overlay.contains(document.querySelector("[data-lt-canvas]"))) {
+      game = null;
+    }
+    if (new URLSearchParams(location.search).has("play") || location.pathname.replace(/\/$/, "") === "/play") {
+      openGame();
+    }
+  });
+
+  // Direct /play visit (first load).
+  if (location.pathname.replace(/\/$/, "") === "/play") {
+    queueMicrotask(openGame);
+  }
+</script>

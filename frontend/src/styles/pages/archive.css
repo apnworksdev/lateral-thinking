@@ -9,7 +9,7 @@ html:has(.archive) {
 .archive__filters {
   position: fixed;
   top: 0;
-  right: 70px;
+  right: 50px;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -209,13 +209,12 @@ html:has(.archive) {
 }
 
 @media (max-width: 1023px) {
-  /* Menú ≈ 36px de ancho a 375px: filtros (44px) empiezan a 48px del borde → nunca bajo el menú. */
   .archive {
     padding: 20px 92px 20px 35px;
   }
 
   .archive__filters {
-    right: 48px;
+    right: 30px;
     gap: 36px;
     padding: 20px 0;
   }
