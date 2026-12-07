@@ -1,5 +1,5 @@
-/* Ojos + fantasma + wordmark (GIF LT-Signature-2026, color #7A7A7A).
-   --eye-d = diámetro del ojo grande; el resto escala desde el meta. */
+/* Ojos + fantasma + wordmark (GIF LT-Signature-2026, 626×164, ojo grande 42).
+   --eye-d = diámetro del ojo grande; el logo tiene tamaño real (no 0×0). */
 
 .ghost-eyes {
   --eye-d: 78px;
@@ -18,7 +18,7 @@
   border-radius: 50%;
 }
 
-/* Centro del ojo grande = origen del nodo. */
+/* Centro del ojo grande = origen del nodo (Services / About / líneas). */
 .ghost-eyes__big {
   left: 0;
   top: 0;
@@ -27,7 +27,7 @@
   transform: translate(-50%, -50%);
 }
 
-/* Meta: +1.12·D x, −0.45·D y; 0.57·D × 0.62·D; inclinación tipo Services. */
+/* Meta: +1.12·D x, −0.45·D y; 0.57·D × 0.62·D. */
 .ghost-eyes__small {
   left: calc(var(--eye-d) * 1.12);
   top: calc(var(--eye-d) * -0.45);
@@ -45,15 +45,15 @@
   opacity: 0;
 }
 
-/* ——— Logo completo ——— */
+/* ——— Logo completo (tamaño real del GIF) ——— */
 .lt-logo {
   --eye-d: 56px;
   --eye-color: #7a7a7a;
   --ghost-w: calc(var(--eye-d) * 140 / 42);
   --ghost-h: calc(var(--eye-d) * 164 / 42);
   position: relative;
-  width: 0;
-  height: 0;
+  width: calc(var(--eye-d) * 626 / 42);
+  height: calc(var(--eye-d) * 164 / 42);
   pointer-events: none;
   color: var(--eye-color);
 }
@@ -61,25 +61,27 @@
 .lt-logo .ghost-eyes {
   --eye-d: inherit;
   --eye-color: inherit;
+  position: absolute;
+  /* Ojo grande en (45, 55) dentro del recorte del fantasma. */
+  left: calc(var(--eye-d) * 45 / 42);
+  top: calc(var(--eye-d) * 55 / 42);
   z-index: 2;
 }
 
 .lt-logo__ghost {
   position: absolute;
-  left: 0;
+  left: calc(var(--eye-d) * 486 / 42);
   top: 0;
-  width: 0;
-  height: 0;
+  width: var(--ghost-w);
+  height: var(--ghost-h);
 }
 
 .ghost__body {
   position: absolute;
+  inset: 0;
   z-index: 1;
-  /* Ojo grande en (45, 55) del recorte 140×164. */
-  left: calc(var(--eye-d) * -45 / 42);
-  top: calc(var(--eye-d) * -55 / 42);
-  width: var(--ghost-w);
-  height: var(--ghost-h);
+  width: 100%;
+  height: 100%;
   background: url("/intro/lateral-logo/ghost-body-sprite.png") 0 0 / 800% 100% no-repeat;
   opacity: 0;
   transform: scale(0.92);
@@ -118,11 +120,11 @@
 .lt-logo__wordmark {
   position: absolute;
   z-index: 0;
-  /* Caja GIF [0,18]–[497,124]; ojo en (531, 55). */
-  left: calc(var(--eye-d) * -531 / 42);
-  top: calc(var(--eye-d) * -37 / 42);
+  left: 0;
+  top: calc(var(--eye-d) * 18 / 42);
   width: calc(var(--eye-d) * 497 / 42);
-  height: calc(var(--eye-d) * 106 / 42);
+  height: auto;
+  max-width: none;
   object-fit: contain;
   object-position: left center;
   opacity: 0;
@@ -143,25 +145,25 @@
     opacity 200ms linear;
 }
 
-/* Intro: el fantasma (recorte 140×164, ojo en 45,55) queda centrado → ojos un poco a la izquierda. */
+/* Intro: fantasma centrado en pantalla (centro del recorte ≈ 556, 82 en u. GIF). */
 .lt-logo--intro {
   position: fixed;
   z-index: 13;
   --eye-d: 56px;
-  /* Centro del ghost = (70, 82); ojo grande = (45, 55) → offset (−25, −27) en u. GIF. */
-  left: calc(50% - var(--eye-d) * 25 / 42);
-  top: calc(50% - var(--eye-d) * 27 / 42);
+  left: calc(50% - var(--eye-d) * 556 / 42);
+  top: calc(50% - var(--eye-d) * 82 / 42);
   opacity: 0;
 }
 
-/* Home slot: alto del fantasma = 100px → eye-d = 100 × 42 / 164. */
+/* Home: alto del fantasma/logo = 100px. */
 .home__logo {
   position: absolute;
   z-index: 2;
-  left: calc(50% - var(--eye-d) * 25 / 42);
+  left: 50%;
   top: 12%;
-  width: 0;
-  height: 0;
+  width: calc(var(--eye-d) * 626 / 42);
+  height: calc(var(--eye-d) * 164 / 42);
+  transform: translateX(-50%);
   --eye-d: calc(100px * 42 / 164);
   --eye-color: #fff;
 }
@@ -172,9 +174,11 @@
   position: absolute;
   left: 0;
   top: 0;
+  width: 100%;
+  height: 100%;
 }
 
-/* Wordmark/cuerpo PNG grises → blanco sobre vídeo (A CONFIRMAR). */
+/* Wordmark/cuerpo PNG grises → blanco sobre vídeo. */
 .home__logo .lt-logo__wordmark,
 .home__logo .ghost__body {
   filter: brightness(0) invert(1);
@@ -192,8 +196,9 @@
 
   .home__logo {
     top: 10%;
-    /* Máx. 100px de alto; en estrecho limita al ~80% del ancho útil del GIF (626). */
     --eye-d: min(calc(100px * 42 / 164), calc((100vw - 100px) * 42 / 626 * 0.8));
+    width: calc(var(--eye-d) * 626 / 42);
+    height: calc(var(--eye-d) * 164 / 42);
   }
 
   .ghost-eyes--scene {

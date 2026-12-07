@@ -399,12 +399,12 @@ export function initIntro(intro: HTMLElement) {
     flipTo = slot?.getBoundingClientRect() ?? null;
 
     // Sacar el logo del overlay para que el fade de la intro no lo oculte.
-    const fromCx = flipFrom.left + flipFrom.width / 2;
-    const fromCy = flipFrom.top + flipFrom.height / 2;
     logo.classList.remove("lt-logo--intro");
     logo.style.position = "fixed";
-    logo.style.left = `${fromCx}px`;
-    logo.style.top = `${fromCy}px`;
+    logo.style.left = `${flipFrom.left}px`;
+    logo.style.top = `${flipFrom.top}px`;
+    logo.style.width = `${flipFrom.width}px`;
+    logo.style.height = `${flipFrom.height}px`;
     logo.style.transform = "";
     logo.style.zIndex = "40";
     document.body.appendChild(logo);
@@ -693,25 +693,30 @@ export function initIntro(intro: HTMLElement) {
           homeTextSent = true;
           window.dispatchEvent(new Event("lt:intro-home-text"));
         }
-        if (flipFrom && flipTo) {
-          const fromCx = flipFrom.left + flipFrom.width / 2;
-          const fromCy = flipFrom.top + flipFrom.height / 2;
-          const toCx = flipTo.left + flipTo.width / 2;
-          const toCy = flipTo.top + flipTo.height / 2;
-          const x = lerp(fromCx, toCx, e);
-          const y = lerp(fromCy, toCy, e);
+        if (flipFrom && flipTo && flipTo.width > 1 && flipTo.height > 1) {
+          const x = lerp(flipFrom.left, flipTo.left, e);
+          const y = lerp(flipFrom.top, flipTo.top, e);
+          const w = lerp(flipFrom.width, flipTo.width, e);
+          const h = lerp(flipFrom.height, flipTo.height, e);
+          logo.style.left = `${x}px`;
+          logo.style.top = `${y}px`;
+          logo.style.width = `${w}px`;
+          logo.style.height = `${h}px`;
+          logo.style.setProperty("--eye-d", `${(w * 42) / 626}px`);
+          // Gris → blanco
+          logo.style.filter = `brightness(${lerp(1, 0, e)}) invert(${e})`;
+        } else if (flipFrom && flipTo) {
+          // Fallback si el slot aún mide 0: escala por --eye-d.
           const eyeDIntro =
             parseFloat(getComputedStyle(logo).getPropertyValue("--eye-d")) || 56;
-          const slotEl = document.querySelector<HTMLElement>("[data-home-logo]");
-          const eyeDHome = slotEl
-            ? parseFloat(getComputedStyle(slotEl).getPropertyValue("--eye-d")) ||
-              (100 * 42) / 164
-            : (100 * 42) / 164;
+          const eyeDHome = (100 * 42) / 164;
           const sc = lerp(1, eyeDHome / eyeDIntro, e);
+          const x = lerp(flipFrom.left, flipTo.left, e);
+          const y = lerp(flipFrom.top, flipTo.top, e);
           logo.style.left = `${x}px`;
           logo.style.top = `${y}px`;
           logo.style.transform = `scale(${sc})`;
-          // Gris → blanco
+          logo.style.transformOrigin = "top left";
           logo.style.filter = `brightness(${lerp(1, 0, e)}) invert(${e})`;
         }
         if (p >= 1) settleLogoInHome();
