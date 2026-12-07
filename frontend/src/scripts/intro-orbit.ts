@@ -8,30 +8,39 @@ import {
   subscribeRaf,
 } from "../lib/motion";
 
-/** Entrada lista para skip → absorción. */
-export const INTRO_READY_MS = 2000;
-const GALLERY_MS = 8000;
+/** Timeline total ≤ 8s hasta logo en Home. */
+const ENTRY_MS = 1200;
+const GALLERY_MS = 3000;
 const ABSORB_MS = 900;
+const GHOST_MS = 1200;
+const WORDMARK_MS = 600;
+const RISE_MS = 1000;
 const ABSORB_STAGGER = 25;
 const SWALLOW_MS = 300;
-const GHOST_ENTER_MS = 250;
-const GHOST_BOIL_MS = 1200;
-const WORDMARK_MS = 600;
-const HOME_FLIP_MS = 1000;
 const SKIP_FADE_MS = 200;
 
-const LOGO_END = 500;
-const LINES_START = 300;
-const LINES_END = 1500;
-const LINE_STAGGER = 35;
-const ORBIT_START = 1600;
+/** Entrada lista para skip → absorción (tras líneas/imágenes). */
+export const INTRO_READY_MS = ENTRY_MS;
+
+const LOGO_END = 400;
+const LINES_START = 200;
+const LINES_END = 1100;
+const LINE_STAGGER = 28;
+const ORBIT_START = ENTRY_MS;
 
 const FRICTION = 0.94;
-const AMBIENT_SPEED = 0.05;
+const AMBIENT_SPEED = 0.12;
 const IDLE_MS = 1400;
-const WHEEL_IMPULSE = 0.004;
-const TOUCH_IMPULSE = 0.03;
-const MAX_VEL = 6;
+const WHEEL_IMPULSE = 0.002;
+const TOUCH_IMPULSE = 0.015;
+const MAX_VEL = 3;
+
+if (import.meta.env.DEV) {
+  const total = ENTRY_MS + GALLERY_MS + ABSORB_MS + GHOST_MS + WORDMARK_MS + RISE_MS;
+  if (total > 8000) {
+    console.warn(`[intro] timeline ${total}ms exceeds 8000ms budget`);
+  }
+}
 const TILT_BASE = 0;
 const MOUSE_TILT = (4 * Math.PI) / 180;
 
@@ -243,6 +252,20 @@ export function initIntro(intro: HTMLElement) {
       item.curY = rect.top + rect.height / 2;
     });
 
+    // Limitar radio horizontal para que ninguna imagen salga del viewport (margen 24 + menú).
+    const menu = document.querySelector(".menu");
+    const menuW = menu instanceof HTMLElement ? menu.getBoundingClientRect().width : 96;
+    const maxRight = window.innerWidth - menuW - 24;
+    const maxLeft = 24;
+    const halfSpan = Math.max(40, Math.min(eyeVX - maxLeft, maxRight - eyeVX));
+    const maxAbsDx = Math.max(1, ...items.map((item) => Math.abs(item.dx) + item.w / 2));
+    const fit = Math.min(1, halfSpan / maxAbsDx);
+    if (fit < 1) {
+      items.forEach((item) => {
+        item.dx *= fit;
+      });
+    }
+
     const maxDx = Math.max(160, ...items.map((item) => Math.abs(item.dx)));
     const amp = maxDx * 0.6;
     items.forEach((item, index) => {
@@ -263,9 +286,17 @@ export function initIntro(intro: HTMLElement) {
     lastInput = clock;
   };
 
+  const eyesEl = intro.querySelector<HTMLElement>(".ghost-eyes");
+
   const setLogo = (opacity: number, scale: number) => {
     logo.style.opacity = String(opacity);
     logo.style.transform = `scale(${scale})`;
+  };
+
+  /** Trago solo en los ojos (no escala todo el logo). */
+  const setEyesSwallow = (scale: number) => {
+    if (!eyesEl) return;
+    eyesEl.style.transform = `scale(${scale})`;
   };
 
   const renderLine = (item: Item, lineP: number, fade: number) => {
@@ -409,7 +440,7 @@ export function initIntro(intro: HTMLElement) {
     logo.style.zIndex = "40";
     document.body.appendChild(logo);
 
-    intro.style.transition = `opacity ${HOME_FLIP_MS}ms var(--ease-inout)`;
+    intro.style.transition = `opacity ${RISE_MS}ms var(--ease-inout)`;
     intro.style.background = "transparent";
     intro.style.opacity = "1";
     requestAnimationFrame(() => {
@@ -658,9 +689,14 @@ export function initIntro(intro: HTMLElement) {
         const swallowT = time - phaseT0 - total;
         if (allDone && swallowT >= 0) {
           const s = clamp(swallowT / SWALLOW_MS, 0, 1);
+          // ease-out: 1 → 1.08 → 1
           const pop = s < 0.5 ? lerp(1, 1.08, s * 2) : lerp(1.08, 1, (s - 0.5) * 2);
-          setLogo(1, pop);
-          if (s >= 1) beginGhost(time);
+          setLogo(1, 1);
+          setEyesSwallow(pop);
+          if (s >= 1) {
+            setEyesSwallow(1);
+            beginGhost(time);
+          }
         } else {
           setLogo(1, 1);
         }
@@ -670,7 +706,7 @@ export function initIntro(intro: HTMLElement) {
       /* ——— GHOST ——— */
       if (phase === "ghost") {
         setLogo(1, 1);
-        if (time - phaseT0 >= GHOST_ENTER_MS + GHOST_BOIL_MS) {
+        if (time - phaseT0 >= GHOST_MS) {
           beginWordmark(time);
         }
         return;
@@ -687,7 +723,7 @@ export function initIntro(intro: HTMLElement) {
 
       /* ——— HOME FLIP ——— */
       if (phase === "home") {
-        const p = clamp((time - phaseT0) / HOME_FLIP_MS, 0, 1);
+        const p = clamp((time - phaseT0) / RISE_MS, 0, 1);
         const e = easeOutCubic(p);
         if (!homeTextSent && p >= 0.6) {
           homeTextSent = true;

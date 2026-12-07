@@ -1,14 +1,43 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Menu from "../components/Menu.astro";
+import "../styles/pages/not-found.css";
 ---
 
-<Layout title="Page not found — Astro + Sanity">
-  <div class="flex flex-col items-start px-3 pt-13 gap-3">
-    <p class="font-mono text-sm font-medium text-gray-600 m-0 tracking-widest">404</p>
-    <h1 class="font-sans text-5xl font-extrabold leading-12 -tracking-[0.025em] m-0 text-black">Page not found</h1>
-    <p class="font-serif text-xl leading-7 text-gray-600 m-0">
-      The page you’re looking for doesn’t exist or has been moved.
-    </p>
-    <a class="font-sans text-base font-medium text-blue-600 no-underline mt-2 hover:underline" href="/">← Back to home</a>
-  </div>
+<Layout
+  title="Page not found — Lateral Thinking"
+  description="This page went lateral."
+  fullBleed
+  noindex
+>
+  <Menu />
+  <section class="not-found">
+    <div class="not-found__logo" aria-hidden="true">
+      <div class="lt-logo lt-logo--complete not-found__ghost" style="--eye-d: 48px">
+        <div class="lt-logo__ghost">
+          <span class="ghost__body"></span>
+          <div class="ghost-eyes">
+            <span class="ghost-eyes__big" data-eye-big></span>
+            <span class="ghost-eyes__small">
+              <img
+                class="ghost-eyes__small-img"
+                src="/intro/lateral-logo/eye-small.svg"
+                alt=""
+                width="24"
+                height="26"
+                draggable="false"
+              />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <h1 class="not-found__code neu-haas-display">404</h1>
+    <p class="not-found__line bull-5-mono bull-5-mono--sm">This page went lateral.</p>
+    <a class="not-found__back bull-5-mono bull-5-mono--sm" href="/">
+      <span class="menu__bracket" aria-hidden="true">[</span>
+      Back home
+      <span class="menu__bracket" aria-hidden="true">]</span>
+    </a>
+  </section>
 </Layout>

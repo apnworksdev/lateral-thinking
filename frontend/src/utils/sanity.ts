@@ -29,6 +29,13 @@ const imageProjection = `{
   "lqip": asset->metadata.lqip,
 }`;
 
+// Optional SEO overrides (see studio `seo` object). Missing on legacy docs → null.
+const seoProjection = `seo {
+  metaTitle,
+  metaDescription,
+  ogImage ${imageProjection}
+}`;
+
 const mediaProjection = `{
   _key,
   source,
@@ -62,6 +69,7 @@ export async function getServicesPage(): Promise<ServicesPage | null> {
     groq`*[_id == "servicesPage"][0]{
       _id,
       _type,
+      ${seoProjection},
       images[] ${imageProjection},
       lead,
       categories[]{
@@ -159,6 +167,7 @@ export async function getProject(slug: string): Promise<Project | null> {
       title,
       "slug": slug.current,
       client,
+      ${seoProjection},
       description,
       longDescription,
       categories[]->{
@@ -181,6 +190,7 @@ export async function getUsPage(): Promise<UsPage | null> {
     groq`*[_id == "usPage"][0]{
       _id,
       _type,
+      ${seoProjection},
       images[] ${imageProjection},
       logos[] ${imageProjection},
       formTitle,
@@ -198,6 +208,7 @@ export async function getContactPage(): Promise<HomePage | null> {
     groq`*[_id == "contactPage"][0]{
       _id,
       _type,
+      ${seoProjection},
       backgroundType,
       headline,
       image ${imageProjection},
@@ -213,6 +224,7 @@ export async function getHomePage(): Promise<HomePage | null> {
     groq`*[_id == "homePage"][0]{
       _id,
       _type,
+      ${seoProjection},
       backgroundType,
       headline,
       secondaryText,
@@ -311,6 +323,7 @@ export interface Project {
   title?: string;
   slug?: string;
   client?: string;
+  seo?: Seo;
   description?: PortableTextBlock[];
   longDescription?: PortableTextBlock[];
   categories?: ProjectCategory[];
@@ -322,6 +335,7 @@ export interface Project {
 export interface UsPage {
   _id: string;
   _type: "usPage";
+  seo?: Seo;
   images?: SanityImage[];
   /** About: client logos (alt + optional href). */
   logos?: (SanityImage & { _key?: string; href?: string })[];
@@ -347,6 +361,7 @@ export interface ServiceCategory {
 export interface ServicesPage {
   _id: string;
   _type: "servicesPage";
+  seo?: Seo;
   images?: SanityImage[];
   lead?: PortableTextBlock[];
   categories?: ServiceCategory[];
@@ -357,6 +372,7 @@ export interface ServicesPage {
 export interface HomePage {
   _id: string;
   _type: "homePage" | "contactPage";
+  seo?: Seo;
   backgroundType?: "image" | "file" | "vimeo";
   headline?: string | PortableTextBlock[];
   secondaryText?: string;

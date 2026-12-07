@@ -3,13 +3,27 @@ import HomePage from "../components/HomePage.astro";
 import Menu from "../components/Menu.astro";
 import Layout from "../layouts/Layout.astro";
 import { getHomePage } from "../utils/sanity";
+import { DEFAULT_DESCRIPTIONS, firstText, plainText, truncate } from "../utils/seo";
 import "../styles/pages/index.css";
 // La home no hace scroll: el alto queda fijo a la ventana.
 
 const home = await getHomePage();
+
+// Meta description (~150 chars): Studio SEO override → headline + secondary/highlight → default.
+const headlineText = plainText(home?.headline);
+const composed = [headlineText, firstText(home?.secondaryText), firstText(home?.highlight)]
+  .filter(Boolean)
+  .join(". ")
+  .replace(/\.\s*\./g, ".");
+const description =
+  firstText(home?.seo?.metaDescription) ??
+  (composed.length >= 60 ? truncate(composed, 155) : undefined) ??
+  DEFAULT_DESCRIPTIONS.home;
+const title =
+  firstText(home?.seo?.metaTitle) ?? "Lateral Thinking — Creative & experiential agency, Barcelona";
 ---
 
-<Layout title="Lateral Thinking" description={home?.secondaryText} fullBleed>
+<Layout title={title} description={description} fullBleed>
   <Menu />
   {
     home ? (

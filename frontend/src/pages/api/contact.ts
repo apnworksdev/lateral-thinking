@@ -50,6 +50,13 @@ export const POST: APIRoute = async ({ request }) => {
           pageUri: request.headers.get("referer") ?? "",
           pageName: "Us",
         },
+        ...(value("consentText")
+          ? {
+              legalConsentOptions: {
+                consent: { consentToProcess: true, text: value("consentText") },
+              },
+            }
+          : {}),
       }),
     },
   );

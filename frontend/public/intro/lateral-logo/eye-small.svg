@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 26" fill="#7A7A7A">
+  <!-- Contorno del ojo pequeño del GIF (caja 24×26, ligeramente ovoide / inclinable vía CSS). -->
+  <ellipse cx="12" cy="13" rx="11" ry="12.2"/>
+</svg>

@@ -362,7 +362,7 @@
 .project.is-departing .project__gallery,
 .project.is-departing .project__long,
 .project.is-departing .project__next-label,
-.project.is-departing .project__next-copy {
+.project.is-departing .project__next-media {
   opacity: 0;
   transition: opacity 0.8s var(--ease-inout);
   pointer-events: none;
@@ -442,6 +442,17 @@
 
 .project__viewer[hidden] {
   display: none;
+}
+
+/* 44×44: BACK del visor. */
+.project__viewer .us-form__back::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 .project__viewer .us-form__back {
@@ -805,6 +816,15 @@ html.project-viewer-open body {
   }
 }
 
+/* Móvil: título → descripción → stats en una columna; stats sin posición absoluta. */
+@media (max-width: 767px) {
+  .project__extras {
+    position: static;
+    width: 100%;
+    margin-top: 18px;
+    text-align: left;
+  }
+}
 
 /* 3.2 Navegación de ficha: misma franja que .work__filters + bloque "next project". */
 .project__chrome {
@@ -858,6 +878,7 @@ html.project-viewer-open body {
 }
 
 .project__chrome a {
+  position: relative;
   text-decoration: none;
   transition: color var(--d-fast) var(--ease-soft);
 }
@@ -865,6 +886,17 @@ html.project-viewer-open body {
 .project__chrome a:hover,
 .project__chrome a:focus-visible {
   color: #000;
+}
+
+/* Área clicable mínima de 44×44 en All work / Next (tamaño visual intacto). */
+.project__chrome a::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 .project__chrome-count-bracket {
@@ -876,7 +908,7 @@ html.project-viewer-open body {
   grid-template-columns: 2fr 1fr;
   grid-template-areas:
     "label label"
-    "title copy";
+    "title media";
   align-items: start;
   column-gap: 10px;
   row-gap: 20px;
@@ -904,15 +936,27 @@ html.project-viewer-open body {
   color: inherit;
 }
 
-.project__next-copy {
-  grid-area: copy;
+.project__next-media {
+  grid-area: media;
+  display: block;
   min-width: 0;
-  color: inherit;
-  margin-top: 4px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
 }
 
-.project__next-copy a {
-  color: inherit;
+.project__next-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .project__next:hover .project__next-media img,
+  .project__next:focus-visible .project__next-media img {
+    transform: scale(1.03);
+  }
 }
 
 @media (max-width: 1023px) {
@@ -926,7 +970,7 @@ html.project-viewer-open body {
     grid-template-areas:
       "label"
       "title"
-      "copy";
+      "media";
     padding: 48px 40px 72px 38px;
   }
 

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Domain inferred from the contact address used in Studio (info@lateralthinking.barcelona).
+# Update if the production origin differs (it should match the SITE env var).
+Sitemap: https://lateralthinking.barcelona/sitemap.xml

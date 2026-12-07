@@ -135,6 +135,12 @@ export default defineType({
       title: 'Texto de apoyo',
       type: 'string',
     }),
+    defineField({
+      name: 'seo',
+      title: 'SEO',
+      type: 'seo',
+      description: 'Optional. Overrides the page title, description and share image for search engines and social previews.',
+    }),
   ],
   preview: {
     select: {

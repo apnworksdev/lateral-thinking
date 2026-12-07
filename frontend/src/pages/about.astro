@@ -3,14 +3,20 @@ import AboutPage from "../components/AboutPage.astro";
 import Menu from "../components/Menu.astro";
 import Layout from "../layouts/Layout.astro";
 import { getUsPage } from "../utils/sanity";
+import { DEFAULT_DESCRIPTIONS, firstText, pageTitle } from "../utils/seo";
 import "../styles/pages/about.css";
 // En móvil About va a una sola columna.
 
 const page = await getUsPage();
 ---
 
-<Layout title="About" fullBleed>
+<Layout
+  title={firstText(page?.seo?.metaTitle) ?? pageTitle("About")}
+  description={firstText(page?.seo?.metaDescription) ?? DEFAULT_DESCRIPTIONS.about}
+  fullBleed
+>
   <Menu />
+  <h1 class="sr-only">About Lateral Thinking</h1>
   {
     page ? (
       <AboutPage page={page} />

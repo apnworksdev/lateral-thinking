@@ -151,8 +151,20 @@
 }
 
 .menu__list a {
+  position: relative;
   color: inherit;
   transition: color var(--d-fast) var(--ease-soft);
+}
+
+/* Área clicable mínima de 44×44 en los enlaces del menú (tamaño visual intacto). */
+.menu__list a::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 .menu__list a:hover,
@@ -231,6 +243,17 @@
 .menu__mark::before {
   -webkit-mask-image: url("/logos/mark.svg");
   mask-image: url("/logos/mark.svg");
+}
+
+/* Área clicable mínima de 44×44 sin cambiar el tamaño visual (16×19). */
+.menu__mark::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
 }
 
 .menu__brand {
@@ -319,6 +342,14 @@
     min-height: 0;
     overflow: hidden;
     align-items: center;
+  }
+
+  /* Deja que el área táctil de 44px (::after de los enlaces) sobresalga en horizontal;
+     en vertical se sigue recortando. */
+  .menu,
+  .menu__nav {
+    overflow-x: visible;
+    overflow-y: clip;
   }
 
   .menu__list {

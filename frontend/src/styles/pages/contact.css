@@ -72,6 +72,7 @@ html:has(.contact-cta) .banner {
 }
 
 .us-tabs__tab {
+  position: relative;
   padding: 0;
   border: 0;
   background: none;
@@ -88,6 +89,27 @@ html:has(.contact-cta) .banner {
 .us-tabs__tab:focus-visible,
 .us-tabs__tab.is-active {
   opacity: 1;
+}
+
+/* Área clicable mínima de 44×44 en las pestañas Clients / Talent y en el cierre del formulario. */
+.us-tabs__tab::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.us-form--fixed .us-form__back[data-close-form]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* Paneles en la misma celda: la altura queda fija (el más alto) y solo cambia la opacidad. */
@@ -238,6 +260,7 @@ html:has(.contact-cta) .banner {
 }
 
 .trend__submit {
+  position: relative;
   padding: 0;
   border: 0;
   background: none;
@@ -251,6 +274,92 @@ html:has(.contact-cta) .banner {
 .trend__submit:focus-visible {
   color: var(--color-grey-dark);
   text-decoration: none;
+}
+
+/* Área clicable mínima de 44×44 en [ Download ]. */
+.trend__submit::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+/* Privacy checkbox + validación (Clients / Talent / Trend Report). */
+.form-error {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.form-error::before {
+  content: "[!] ";
+}
+
+.us-form__field input[aria-invalid="true"],
+.us-form__field textarea[aria-invalid="true"] {
+  border-width: 2px;
+  padding: 9px 11px;
+}
+
+.form-consent__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.form-consent input[type="checkbox"],
+.trend__consent input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: currentColor;
+  cursor: pointer;
+}
+
+.form-consent a,
+.trend__consent a {
+  text-decoration: underline;
+}
+
+.form-consent input[aria-invalid="true"],
+.trend__consent input[aria-invalid="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.form-consent .form-error {
+  margin-top: 12px;
+}
+
+.trend__consent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-height: 320px;
+  writing-mode: vertical-rl;
+  text-transform: none;
+  font-size: var(--font-bull-size-sm);
+}
+
+.trend__consent label {
+  max-height: 260px;
+  cursor: pointer;
+}
+
+.trend .form-error {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+
+.trend input[aria-invalid="true"][type="email"] {
+  border-left-width: 3px;
 }
 
 @media (max-width: 1023px) {

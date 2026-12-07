@@ -7,16 +7,40 @@ import "../styles/fonts.css";
 import "../styles/global.css";
 import "../styles/navigation.css";
 import "../styles/pages/lt-logo.css";
+import { CONTACT_EMAIL, SITE_NAME } from "../utils/seo";
 
 interface Props {
   title: string;
   description?: string;
   image?: string;
   fullBleed?: boolean;
+  /** Adds <meta name="robots" content="noindex, nofollow">. */
+  noindex?: boolean;
 }
 
-const { title, description, image, fullBleed = false } = Astro.props;
-const canonicalURL = Astro.url;
+const { title, description, image, fullBleed = false, noindex = false } = Astro.props;
+
+// Absolute URLs use the production origin when `site` (SITE env) is configured.
+const site = Astro.site;
+const canonicalURL = site ? new URL(Astro.url.pathname, site) : Astro.url;
+const absoluteImage = image ? (site ? new URL(image, site).href : image) : undefined;
+
+// Organization structured data (phone isn't a code constant: it lives in Sanity's Contact page).
+const origin = site ? site.origin : Astro.url.origin;
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: SITE_NAME,
+  url: origin,
+  logo: new URL("/logos/mark.svg", origin).href,
+  email: CONTACT_EMAIL,
+  address: { "@type": "PostalAddress", addressLocality: "Barcelona", addressCountry: "ES" },
+};
+// Avoid closing the <script> from within a string value.
+const organizationJsonLdString = JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c");
+
+// Netlify deploy previews / branch deploys: never indexable (see astro.config.mjs + netlify.toml).
+const noindexDeploy = import.meta.env.PUBLIC_NOINDEX_DEPLOY === "true";
 
 // Enable visual editing overlays when the env variable is set to "true".
 const visualEditingEnabled =
@@ -30,24 +54,37 @@ const visualEditingEnabled =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#7A7A7A" />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalURL} />
 
     <!-- Primary meta -->
     {description && <meta name="description" content={description} />}
+    {(noindex || noindexDeploy) && <meta name="robots" content="noindex, nofollow" />}
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lateral Thinking" />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:title" content={title} />
     {description && <meta property="og:description" content={description} />}
-    {image && <meta property="og:image" content={image} />}
+    {absoluteImage && <meta property="og:image" content={absoluteImage} />}
 
     <!-- Twitter -->
-    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <meta name="twitter:card" content={absoluteImage ? "summary_large_image" : "summary"} />
     <meta name="twitter:title" content={title} />
     {description && <meta name="twitter:description" content={description} />}
-    {image && <meta name="twitter:image" content={image} />}
+    {absoluteImage && <meta name="twitter:image" content={absoluteImage} />}
+
+    <!-- Display font (Neue Haas): preload to avoid a late swap on headlines -->
+    <link
+      rel="preload"
+      href="/fonts/NeueHaasDisplay-Bold.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
 
     <!-- Google fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -58,6 +95,8 @@ const visualEditingEnabled =
     />
 
     <title>{title}</title>
+
+    <script is:inline type="application/ld+json" set:html={organizationJsonLdString} />
 
   </head>
   <body>

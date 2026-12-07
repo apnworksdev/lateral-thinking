@@ -1,5 +1,4 @@
 ---
-import type { PortableTextBlock } from "@portabletext/types";
 import ContactForm from "../components/ContactForm.astro";
 import HomePage from "../components/HomePage.astro";
 import Menu from "../components/Menu.astro";
@@ -7,6 +6,7 @@ import TrendReportForm from "../components/TrendReportForm.astro";
 import Layout from "../layouts/Layout.astro";
 import { linkAddressToMaps } from "../utils/maps";
 import { getContactPage, getUsPage } from "../utils/sanity";
+import { DEFAULT_DESCRIPTIONS, firstText, pageTitle, plainText, truncate } from "../utils/seo";
 import "../styles/pages/index.css";
 import "../styles/pages/about.css";
 import "../styles/pages/contact.css";
@@ -21,28 +21,22 @@ const contactWithMaps = contact
   ? { ...contact, headline: linkAddressToMaps(contact.headline) }
   : null;
 
-function headlineDescription(headline?: string | PortableTextBlock[]) {
-  if (!headline) return undefined;
-  if (typeof headline === "string") return headline;
-  const text = headline
-    .flatMap((block) =>
-      block._type === "block" && Array.isArray(block.children)
-        ? block.children.map((child) => ("text" in child ? child.text : ""))
-        : [],
-    )
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
+const description =
+  firstText(contact?.seo?.metaDescription) ??
+  truncate(plainText(contact?.headline), 155) ??
+  DEFAULT_DESCRIPTIONS.contact;
 ---
 
-<Layout title="Contact" description={headlineDescription(contact?.headline)} fullBleed>
+<Layout
+  title={firstText(contact?.seo?.metaTitle) ?? pageTitle("Contact")}
+  description={description}
+  fullBleed
+>
   <Menu />
   {
     contactWithMaps ? (
       <>
-        <HomePage home={contactWithMaps} enterSessionKey="contact">
+        <HomePage home={contactWithMaps} enterSessionKey="contact" showLogo={false}>
           <button
             type="button"
             slot="after-headline"

@@ -9,6 +9,9 @@ export type HubspotFormKind = "clients" | "talent" | "trend" | "newsletter";
 
 const portalId = import.meta.env.PUBLIC_HUBSPOT_PORTAL_ID;
 
+/** ID del tipo de suscripción de marketing en HubSpot (necesario para registrar consentimiento de comunicaciones). */
+const marketingSubscriptionId = import.meta.env.PUBLIC_HUBSPOT_SUBSCRIPTION_TYPE_ID;
+
 const formGuids: Record<HubspotFormKind, string | undefined> = {
   clients: import.meta.env.PUBLIC_HUBSPOT_FORM_CLIENTS,
   talent: import.meta.env.PUBLIC_HUBSPOT_FORM_TALENT,
@@ -23,6 +26,8 @@ export function isHubspotConfigured(kind: HubspotFormKind) {
 interface SubmitOptions {
   /** Texto de consentimiento mostrado al usuario (RGPD). Si se pasa, se envía como aceptado. */
   consentText?: string;
+  /** Texto del checkbox de comunicaciones de marketing. Requiere PUBLIC_HUBSPOT_SUBSCRIPTION_TYPE_ID. */
+  marketingText?: string;
 }
 
 /** Devuelve true si HubSpot aceptó el envío. `fields` usa los nombres internos de HubSpot. */
@@ -49,6 +54,17 @@ export async function submitToHubspot(
       consent: {
         consentToProcess: true,
         text: options.consentText,
+        ...(options.marketingText && marketingSubscriptionId
+          ? {
+              communications: [
+                {
+                  value: true,
+                  subscriptionTypeId: Number(marketingSubscriptionId),
+                  text: options.marketingText,
+                },
+              ],
+            }
+          : {}),
       },
     };
   }

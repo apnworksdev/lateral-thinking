@@ -15,9 +15,11 @@ interface Props {
   typewriterSessionKey?: string;
   /** Homepage (/): oculta el banner lateral. */
   landing?: boolean;
+  /** Muestra el logo LT sobre el titular (Contact lo oculta). */
+  showLogo?: boolean;
 }
 
-const { home, landing = false } = Astro.props;
+const { home, landing = false, showLogo = true } = Astro.props;
 const enterSessionKey = Astro.props.enterSessionKey ?? Astro.props.typewriterSessionKey;
 
 const forceIntro =
@@ -125,7 +127,11 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
         <iframe
           class="home__vimeo"
           src={vimeoSrc}
-          title="Vídeo de fondo"
+          title={
+            home._type === "contactPage"
+              ? "Lateral Thinking contact page background video"
+              : "Lateral Thinking homepage background video"
+          }
           allow="autoplay; fullscreen; picture-in-picture"
           allowfullscreen
           loading="eager"
@@ -137,9 +143,13 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
 
   <div class="home__veil"></div>
 
-  <div class="home__logo" data-home-logo>
-    {!introWillShow && <LtLogo complete animate />}
-  </div>
+  {
+    showLogo && (
+      <div class="home__logo" data-home-logo>
+        {!introWillShow && <LtLogo complete animate />}
+      </div>
+    )
+  }
 
   <div class="home__content">
     {
@@ -237,20 +247,63 @@ const vimeoSrc = home.backgroundType === "vimeo" ? vimeoPlayerUrl(home.vimeoUrl)
     });
   }
 
-  /** Frame → vídeo: espera a que el iframe de Vimeo esté listo y quita el poster. */
+  /**
+   * Frame → vídeo: mantiene el poster hasta que Vimeo emite "play"
+   * (postMessage desde player.vimeo.com) y entonces funde el iframe (400ms, vía CSS).
+   */
   function bindVimeoPoster() {
     document.querySelectorAll<HTMLElement>(".home__vimeo-wrap:not([data-bound])").forEach((wrap) => {
       wrap.dataset.bound = "1";
-      const iframe = wrap.querySelector<HTMLIFrameElement>(".home__vimeo");
-      if (!iframe) {
+      const found = wrap.querySelector<HTMLIFrameElement>(".home__vimeo");
+      if (!found) {
         wrap.classList.add("is-ready");
         return;
       }
-      const ready = () => {
-        window.setTimeout(() => wrap.classList.add("is-ready"), 200);
+      const iframe: HTMLIFrameElement = found;
+
+      let done = false;
+      let fallback = 0;
+
+      const cleanup = () => {
+        window.removeEventListener("message", onMessage);
+        window.clearTimeout(fallback);
       };
-      iframe.addEventListener("load", ready, { once: true });
-      window.setTimeout(ready, 2500);
+      const ready = () => {
+        if (done) return;
+        done = true;
+        cleanup();
+        wrap.classList.add("is-ready");
+      };
+      const post = (message: Record<string, unknown>) => {
+        iframe.contentWindow?.postMessage(JSON.stringify(message), "https://player.vimeo.com");
+      };
+      const subscribe = () => {
+        post({ method: "addEventListener", value: "play" });
+        post({ method: "addEventListener", value: "playing" });
+      };
+
+      function onMessage(event: MessageEvent) {
+        if (event.origin !== "https://player.vimeo.com") return;
+        if (event.source !== iframe.contentWindow) return;
+        let data: unknown = event.data;
+        if (typeof data === "string") {
+          try {
+            data = JSON.parse(data);
+          } catch {
+            return;
+          }
+        }
+        const name = (data as { event?: string } | null)?.event;
+        if (name === "ready") subscribe();
+        else if (name === "play" || name === "playing") ready();
+      }
+
+      window.addEventListener("message", onMessage);
+      // Si "ready" llegó antes de enganchar el listener, suscribe igualmente.
+      iframe.addEventListener("load", subscribe, { once: true });
+      subscribe();
+      // Red de seguridad (autoplay bloqueado, red lenta): no dejar el poster para siempre.
+      fallback = window.setTimeout(ready, 6000);
     });
   }
 

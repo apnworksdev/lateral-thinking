@@ -2,6 +2,7 @@ import { stegaClean } from "@sanity/client/stega";
 
 /**
  * Turns a Vimeo watch URL into a full-bleed player URL.
+ * `dnt=1` disables Vimeo's session tracking / cookies.
  * `background=1` hides the controls. That mode needs a paid Vimeo plan;
  * on a free plan the player may still show its own chrome.
  */
@@ -38,11 +39,13 @@ export function vimeoPlayerUrl(rawUrl: string | undefined, background = true): s
         title: "0",
         byline: "0",
         portrait: "0",
+        dnt: "1",
       })
     : new URLSearchParams({
         title: "0",
         byline: "0",
         portrait: "0",
+        dnt: "1",
       });
   if (hash) params.set("h", hash);
 

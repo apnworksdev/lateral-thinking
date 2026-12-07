@@ -10,8 +10,7 @@
   pointer-events: none;
 }
 
-.ghost-eyes__big,
-.ghost-eyes__small {
+.ghost-eyes__big {
   position: absolute;
   box-sizing: border-box;
   background: var(--eye-color);
@@ -27,13 +26,27 @@
   transform: translate(-50%, -50%);
 }
 
-/* Meta: +1.12·D x, −0.45·D y; 0.57·D × 0.62·D. */
+/* Meta: +1.12·D x, −0.45·D y; 0.57·D × 0.62·D; forma SVG del GIF. */
 .ghost-eyes__small {
+  position: absolute;
   left: calc(var(--eye-d) * 1.12);
   top: calc(var(--eye-d) * -0.45);
   width: calc(var(--eye-d) * 0.57);
   height: calc(var(--eye-d) * 0.62);
   transform: translate(-50%, -50%) rotate(-41.94deg);
+}
+
+.ghost-eyes__small-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+}
+
+.ghost-eyes {
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 /* About / Services: mismo ancla que el antiguo .us__node. */
@@ -184,9 +197,12 @@
   filter: brightness(0) invert(1);
 }
 
-.home__logo .ghost-eyes__big,
-.home__logo .ghost-eyes__small {
+.home__logo .ghost-eyes__big {
   background: #fff;
+}
+
+.home__logo .ghost-eyes__small-img {
+  filter: brightness(0) invert(1);
 }
 
 @media (max-width: 1023px) {

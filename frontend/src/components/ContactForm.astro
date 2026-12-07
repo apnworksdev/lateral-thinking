@@ -56,7 +56,7 @@ const { title, sanity, fixed = false } = Astro.props;
           data-tab-panel="clients"
         >
           <div class="us-tabs__inner">
-            <form class="us-form__fields" data-contact-form="clients">
+            <form class="us-form__fields" data-contact-form="clients" novalidate>
               <label class="us-form__field">
                 <span class="bull-5-mono bull-5-mono--sm">Name</span>
                 <input name="name" type="text" autocomplete="name" required />
@@ -81,6 +81,20 @@ const { title, sanity, fixed = false } = Astro.props;
                 <span class="bull-5-mono bull-5-mono--sm">Tell us about your project</span>
                 <textarea name="project" rows="5" required></textarea>
               </label>
+              <div class="form-consent bull-5-mono bull-5-mono--sm" data-field>
+                <div class="form-consent__row">
+                  <input
+                    type="checkbox"
+                    id="consent-clients"
+                    name="privacy"
+                    required
+                    data-required-message="Please accept the Privacy Policy to continue."
+                  />
+                  <label for="consent-clients">
+                    I have read and accept the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+                  </label>
+                </div>
+              </div>
               <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
               <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
             </form>
@@ -96,7 +110,7 @@ const { title, sanity, fixed = false } = Astro.props;
           inert
         >
           <div class="us-tabs__inner">
-            <form class="us-form__fields" data-contact-form="talent">
+            <form class="us-form__fields" data-contact-form="talent" novalidate>
               <label class="us-form__field">
                 <span class="bull-5-mono bull-5-mono--sm">Name</span>
                 <input name="name" type="text" autocomplete="name" required />
@@ -113,6 +127,20 @@ const { title, sanity, fixed = false } = Astro.props;
                 <span class="bull-5-mono bull-5-mono--sm">Message</span>
                 <textarea name="message" rows="5" required></textarea>
               </label>
+              <div class="form-consent bull-5-mono bull-5-mono--sm" data-field>
+                <div class="form-consent__row">
+                  <input
+                    type="checkbox"
+                    id="consent-talent"
+                    name="privacy"
+                    required
+                    data-required-message="Please accept the Privacy Policy to continue."
+                  />
+                  <label for="consent-talent">
+                    I have read and accept the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+                  </label>
+                </div>
+              </div>
               <button type="submit" class="us-form__back bull-5-mono bull-5-mono--lg">[ Send ]</button>
               <p class="us-form__status bull-5-mono bull-5-mono--lg" data-form-status role="status" hidden></p>
             </form>
@@ -126,6 +154,9 @@ const { title, sanity, fixed = false } = Astro.props;
 <script>
   import { playTypewriter } from "../scripts/typewriter";
   import { isHubspotConfigured, submitToHubspot } from "../scripts/hubspot";
+  import { bindFormValidation, validateForm } from "../scripts/form-validate";
+
+  const CONSENT_TEXT = "I have read and accept the Privacy Policy.";
 
   type FormKind = "clients" | "talent";
 
@@ -155,8 +186,9 @@ const { title, sanity, fixed = false } = Astro.props;
     const title = panel.querySelector(".us-form__title");
     if (title instanceof HTMLElement && window.matchMedia("(min-width: 1024px)").matches) {
       playTypewriter(title);
-      panel.querySelector("input")?.focus();
     }
+    panel.scrollTop = 0;
+    panel.querySelector("input")?.focus({ preventScroll: true });
   };
 
   const close = () => {
@@ -218,7 +250,7 @@ const { title, sanity, fixed = false } = Astro.props;
     const response = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, consentText: CONSENT_TEXT }),
     });
     return response.ok;
   }
@@ -230,10 +262,15 @@ const { title, sanity, fixed = false } = Astro.props;
 
       const kind = form.dataset.contactForm as FormKind;
       const status = form.querySelector<HTMLElement>("[data-form-status]");
+      bindFormValidation(form);
 
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!status) return;
+        if (!validateForm(form)) {
+          status.hidden = true;
+          return;
+        }
 
         const data = Object.fromEntries(new FormData(form)) as Record<string, FormDataEntryValue>;
         status.hidden = false;
@@ -246,7 +283,7 @@ const { title, sanity, fixed = false } = Astro.props;
             const value = data[key];
             if (typeof value === "string") fields[hubspotName] = value;
           }
-          ok = await submitToHubspot(kind, fields);
+          ok = await submitToHubspot(kind, fields, { consentText: CONSENT_TEXT });
         } else if (kind === "clients") {
           // Sin PUBLIC_HUBSPOT_* configuradas: ruta legacy del servidor.
           ok = await sendClientsFallback(data).catch(() => false);

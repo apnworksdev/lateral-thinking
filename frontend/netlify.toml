@@ -1,8 +1,16 @@
 # Package directory de Netlify = frontend (UI).
 # Base directory vacío → install/build desde la raíz del monorepo.
 # Astro escribe Functions en frontend/.netlify (las descubre el package directory).
+# Staging / previews must not be indexed. Netlify can't scope [[headers]] per deploy
+# context, so for every non-production deploy we append X-Robots-Tag to the _headers
+# file in the publish dir (covers static assets). Pages themselves also get
+# <meta name="robots" content="noindex"> from Layout.astro (PUBLIC_NOINDEX_DEPLOY,
+# set in astro.config.mjs from CONTEXT), because SSR responses skip _headers.
 [build]
-  command = "npm --workspace app run build"
+  command = """
+npm --workspace app run build && \
+if [ "$CONTEXT" != "production" ] && [ -d frontend/dist ]; then printf '/*\\n  X-Robots-Tag: noindex\\n' >> frontend/dist/_headers; fi
+"""
   publish = "frontend/dist"
 
 [build.environment]

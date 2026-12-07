@@ -1,12 +1,10 @@
 ---
 /**
  * Ojos del fantasma Lateral (calibrados al GIF LT-Signature-2026).
- * --eye-d = diámetro del ojo grande. El pequeño usa proporciones del meta.
+ * --eye-d = diámetro del ojo grande. El pequeño usa SVG + proporciones del meta.
  */
 interface Props {
-  /** Extra class on the wrapper (e.g. positioning for Services). */
   class?: string;
-  /** If true, marks as constellation node ([data-us-node]). */
   asNode?: boolean;
 }
 
@@ -19,5 +17,14 @@ const { class: className = "", asNode = false } = Astro.props;
   aria-hidden="true"
 >
   <span class="ghost-eyes__big" data-eye-big></span>
-  <span class="ghost-eyes__small"></span>
+  <span class="ghost-eyes__small">
+    <img
+      class="ghost-eyes__small-img"
+      src="/intro/lateral-logo/eye-small.svg"
+      alt=""
+      width="24"
+      height="26"
+      draggable="false"
+    />
+  </span>
 </div>

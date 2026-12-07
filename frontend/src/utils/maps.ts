@@ -54,7 +54,7 @@ export function linkAddressToMaps(headline: string | PortableTextBlock[] | undef
 
       const before = lines.slice(0, start).join("\n") + (start > 0 ? "\n" : "");
       const addressText = lines.slice(start, last + 1).join("\n");
-      const after = lines.slice(last + 1).join("\n");
+      const afterLines = lines.slice(last + 1);
 
       const markKey = `maps-${child._key}`;
       markDefs.push({
@@ -65,7 +65,26 @@ export function linkAddressToMaps(headline: string | PortableTextBlock[] | undef
 
       if (before) nextChildren.push({ ...child, _key: `${child._key}-a`, text: before });
       nextChildren.push({ ...child, _key: `${child._key}-b`, text: addressText, marks: [markKey] });
-      if (after) nextChildren.push({ ...child, _key: `${child._key}-c`, text: `\n${after}` });
+
+      // El teléfono (línea tras la dirección) pasa a ser un enlace tel:.
+      const phoneAt = afterLines.findIndex((line) => PHONE.test(line.trim()));
+      if (phoneAt === -1) {
+        const after = afterLines.join("\n");
+        if (after) nextChildren.push({ ...child, _key: `${child._key}-c`, text: `\n${after}` });
+      } else {
+        const phoneText = afterLines[phoneAt].trim();
+        const telKey = `tel-${child._key}`;
+        markDefs.push({
+          _key: telKey,
+          _type: "link",
+          href: `tel:${phoneText.replace(/[^\d+]/g, "")}`,
+        });
+        const lead = `\n${afterLines.slice(0, phoneAt).join("\n")}${phoneAt > 0 ? "\n" : ""}`;
+        nextChildren.push({ ...child, _key: `${child._key}-c`, text: lead });
+        nextChildren.push({ ...child, _key: `${child._key}-d`, text: phoneText, marks: [telKey] });
+        const rest = afterLines.slice(phoneAt + 1).join("\n");
+        if (rest) nextChildren.push({ ...child, _key: `${child._key}-e`, text: `\n${rest}` });
+      }
       changed = true;
     }
 

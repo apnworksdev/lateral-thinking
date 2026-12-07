@@ -3,11 +3,11 @@ import Menu from "../components/Menu.astro";
 import Layout from "../layouts/Layout.astro";
 import { urlFor } from "../utils/image";
 import { getArchiveProjects } from "../utils/sanity";
+import { DEFAULT_DESCRIPTIONS, pageTitle } from "../utils/seo";
 import "../styles/pages/archive.css";
 // El hover, la posición, las columnas y los tamaños del archivo se incrustan con esta página.
 
 const projects = await getArchiveProjects();
-const listed = Array.from({ length: 10 }, () => projects).flat();
 const categories = [
   ...new Map(
     projects
@@ -24,8 +24,9 @@ function formatDate(value?: string) {
 }
 ---
 
-<Layout title="Archive" fullBleed>
+<Layout title={pageTitle("Archive")} description={DEFAULT_DESCRIPTIONS.archive} fullBleed>
   <Menu />
+  <h1 class="sr-only">Archive</h1>
   {
     categories.length > 0 && (
       <div class="archive__filters bull-5-mono" role="group" aria-label="Categorías">
@@ -47,9 +48,9 @@ function formatDate(value?: string) {
   }
   <section class="archive">
     {
-      listed.length > 0 ? (
+      projects.length > 0 ? (
         <ul class="archive__list">
-          {listed.map((project) => {
+          {projects.map((project) => {
             const date = formatDate(project.date);
             const projectServices = (project.services ?? []).filter(Boolean);
             const image = project.mainImage?.asset

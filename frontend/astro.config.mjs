@@ -5,6 +5,7 @@ const {
   PUBLIC_SANITY_STUDIO_PROJECT_ID,
   PUBLIC_SANITY_STUDIO_DATASET,
   PUBLIC_SANITY_STUDIO_URL,
+  SITE,
 } = loadEnv(import.meta.env.MODE, process.cwd(), "");
 import { defineConfig } from "astro/config";
 
@@ -23,6 +24,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://astro.build/config
 export default defineConfig({
+  // Production origin (e.g. https://lateral-thinking.com) for absolute canonical / OG URLs.
+  site: SITE || process.env.SITE || undefined,
   // Set to 'server' for Visual Editing and on-demand rendering
   output: "server",
   // /us pasó a /about.
@@ -48,6 +51,13 @@ export default defineConfig({
     react(), // Required for Sanity Studio
   ],
   vite: {
+    define: {
+      // Netlify sets CONTEXT at build time (production | deploy-preview | branch-deploy | dev).
+      // Layout adds <meta name="robots" content="noindex"> on everything except production.
+      "import.meta.env.PUBLIC_NOINDEX_DEPLOY": JSON.stringify(
+        process.env.CONTEXT && process.env.CONTEXT !== "production" ? "true" : "false",
+      ),
+    },
     optimizeDeps: {
       include: [
         "react/compiler-runtime",

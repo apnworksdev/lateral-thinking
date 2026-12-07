@@ -57,6 +57,7 @@
 }
 
 .services__toggle {
+  position: relative;
   align-self: flex-start;
   padding: 0;
   border: 0;
@@ -71,6 +72,17 @@
 .services__toggle:hover,
 .services__toggle:focus-visible {
   text-decoration: none;
+}
+
+/* Área clicable mínima de 44×44 (SEE MORE / CLOSE) sin cambiar el diseño. */
+.services__toggle::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* Ambos textos en stack → el ancho fijo es el del más largo (SEE MORE); CLOSE centrado. */

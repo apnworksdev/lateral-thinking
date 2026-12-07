@@ -3,6 +3,7 @@ import Menu from "../../components/Menu.astro";
 import Layout from "../../layouts/Layout.astro";
 import { getProjects, projectTransitionName } from "../../utils/sanity";
 import { urlFor } from "../../utils/image";
+import { DEFAULT_DESCRIPTIONS, pageTitle } from "../../utils/seo";
 import "../../styles/pages/work.css";
 // El título de la lista comparte tamaño y color con la página del proyecto.
 // El hover de los filtros se incrusta con esta página.
@@ -30,8 +31,9 @@ const categories = [
 ];
 ---
 
-<Layout title="Work" fullBleed>
+<Layout title={pageTitle("Work")} description={DEFAULT_DESCRIPTIONS.work} fullBleed>
   <Menu />
+  <h1 class="sr-only">Work</h1>
   <div class="work__filters bull-5-mono" role="group" aria-label="Categorías">
     {
       categories.length > 0 && (
@@ -362,9 +364,10 @@ const categories = [
       lastY = clientY;
       const width = preview.offsetWidth;
       const height = preview.offsetHeight;
-      const minLeft = window.innerWidth / 2;
+      // X fija en la zona derecha (≥ 55% del viewport); solo la Y sigue al cursor.
+      const minLeft = window.innerWidth * 0.55;
       const maxLeft = Math.max(minLeft, window.innerWidth - FILTERS - width);
-      targetX = clamp(clientX - width / 2, minLeft, maxLeft);
+      targetX = minLeft + (maxLeft - minLeft) / 2;
       targetY = clamp(clientY - height / 2, EDGE, Math.max(EDGE, window.innerHeight - EDGE - height));
     };
 

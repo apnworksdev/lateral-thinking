@@ -1,30 +1,17 @@
 ---
 import { PortableText } from "astro-portabletext";
-import type { PortableTextBlock } from "@portabletext/types";
 import Menu from "../../components/Menu.astro";
 import TextLink from "../../components/TextLink.astro";
 import Layout from "../../layouts/Layout.astro";
 import { urlFor } from "../../utils/image";
 import { getProject, getProjectNav, projectTransitionName } from "../../utils/sanity";
 import { vimeoPlayerUrl } from "../../utils/vimeo";
+import { firstText, pageTitle, plainText, truncate } from "../../utils/seo";
 import "../../styles/pages/work.css";
 // El título del proyecto comparte el recorrido con la lista de Work.
 // El hover de los filtros se incrusta con esta página.
 
 const components = { mark: { link: TextLink } };
-
-function plainText(blocks?: PortableTextBlock[]) {
-  const text = blocks
-    ?.flatMap((block) =>
-      block._type === "block" && Array.isArray(block.children)
-        ? block.children.map((child) => ("text" in child ? child.text : ""))
-        : [],
-    )
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text || undefined;
-}
 
 const { slug } = Astro.params;
 const project = slug ? await getProject(slug) : null;
@@ -35,12 +22,30 @@ if (!project) {
 
 const vtName = projectTransitionName(project.slug);
 
+// <title>: "[Client] Title — Lateral Thinking" (client omitted if missing); Studio SEO overrides win.
+const projectName = firstText(project.title) ?? "Project";
+const projectClient = firstText(project.client);
+const seoTitle =
+  firstText(project.seo?.metaTitle) ??
+  pageTitle(projectClient ? `[${projectClient}] ${projectName}` : projectName);
+const seoDescription =
+  firstText(project.seo?.metaDescription) ??
+  truncate(plainText(project.description) ?? plainText(project.longDescription), 155) ??
+  `${projectClient ? `${projectName} for ${projectClient}` : projectName}: a project by Lateral Thinking, creative and experiential agency in Barcelona.`;
+const seoImage = project.seo?.ogImage?.asset
+  ? urlFor(project.seo.ogImage).width(1200).height(630).fit("crop").auto("format").quality(80).url()
+  : undefined;
+
 // Prev/next con el mismo orden que la lista de /work (loop al primero/último).
 const nav = await getProjectNav(slug!);
 const pad = (value: number) => String(value).padStart(2, "0");
 const projectHref = (item?: { slug?: string }) => (item?.slug ? `/work/${item.slug}` : undefined);
 const prevHref = projectHref(nav.prev);
 const nextHref = projectHref(nav.next);
+const nextCoverImage = nav.next?.cover?.image;
+const nextCover = nextCoverImage?.asset
+  ? urlFor(nextCoverImage).width(1200).auto("format").quality(80).url()
+  : undefined;
 
 type GalleryFile =
   | { key: string | undefined; source: "image"; alt: string; src: string; full: string }
@@ -70,7 +75,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
 });
 ---
 
-<Layout title={project.title || "Work"} description={plainText(project.description)} fullBleed>
+<Layout title={seoTitle} description={seoDescription} image={seoImage} fullBleed>
   <Menu />
   <nav
     class="project__chrome bull-5-mono uppercase"
@@ -79,13 +84,19 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     data-prev={prevHref}
     data-next={nextHref}
   >
-    <a href="/work" data-work-back>All work</a>
+    <a href="/work" data-work-back aria-label="Back to all work">All work</a>
     {
       nav.index >= 0 && (
         <span class="project__chrome-count"><span class="project__chrome-count-bracket">[</span>{pad(nav.index + 1)} / {pad(nav.total)}<span class="project__chrome-count-bracket">]</span></span>
       )
     }
-    {nextHref && <a href={nextHref} data-project-next>Next</a>}
+    {nextHref && (
+      <a
+        href={nextHref}
+        data-project-next
+        aria-label={nav.next?.title ? `Next project: ${nav.next.title}` : "Next project"}
+      >Next</a>
+    )}
   </nav>
   <article class="project">
     <header class="project__header">
@@ -121,14 +132,14 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     {
       files.length > 0 && (
         <ul class="project__gallery">
-          {files.map((file) => (
+          {files.map((file, index) => (
             <li>
               {file.source === "image" && <img src={file.src} alt={file.alt} />}
               {file.source === "file" && <video src={file.src} controls playsinline />}
               {file.source === "vimeo" && (
                 <iframe
                   src={file.src}
-                  title="Vídeo"
+                  title={`${projectName} — video ${index + 1} of ${files.length}`}
                   tabindex="-1"
                   allow="autoplay; fullscreen; picture-in-picture"
                 />
@@ -141,7 +152,7 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     {
       files.length > 0 && (
         <div class="project__viewer" hidden>
-          <button type="button" class="us-form__back bull-5-mono bull-5-mono--sm" data-project-back>
+          <button type="button" class="us-form__back bull-5-mono bull-5-mono--sm" data-project-back aria-label="Back to project">
             [X] BACK
           </button>
           <div class="project__viewer-count bull-5-mono bull-5-mono--sm" aria-live="polite" data-viewer-count>
@@ -157,14 +168,14 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
             <span class="project__viewer-sr" data-viewer-sr>{`1 of ${files.length}`}</span>
           </div>
           <ul class="project__viewer-track">
-            {files.map((file) => (
+            {files.map((file, index) => (
               <li>
                 {file.source === "image" && <img src={file.full} alt={file.alt} draggable="false" />}
                 {file.source === "file" && <video src={file.src} controls playsinline />}
                 {file.source === "vimeo" && (
                   <iframe
                     src={file.src}
-                    title="Vídeo"
+                    title={`${projectName} — video ${index + 1} of ${files.length}`}
                     tabindex="-1"
                     allow="autoplay; fullscreen; picture-in-picture"
                   />
@@ -184,17 +195,17 @@ const files = (project.files ?? []).flatMap((file): GalleryFile[] => {
     }
     {
       nav.next && nextHref && (
-        <a class="project__next" href={nextHref} aria-label={`Next project: ${nav.next.title ?? ""}`}>
+        <a class="project__next" href={nextHref} aria-label={nav.next.title ? `Next project: ${nav.next.title}` : "Next project"}>
           <span class="project__next-label bull-5-mono bull-5-mono--sm uppercase">Next project</span>
           <span
             class="project__next-title neu-haas-display neu-haas-display--lg"
             data-vt={projectTransitionName(nav.next.slug)}
           >{nav.next.client && <><span class="work__bracket">[</span>{nav.next.client}<span class="work__bracket">]</span>{" "}</>}{nav.next.title}</span>
           {
-            nav.next.description && nav.next.description.length > 0 && (
-              <div class="project__copy project__next-copy neu-haas-display font-neu-haas-size-xss">
-                <PortableText value={nav.next.description} components={components} />
-              </div>
+            nextCover && (
+              <span class="project__next-media">
+                <img src={nextCover} alt={nav.next.cover?.alt || ""} loading="lazy" />
+              </span>
             )
           }
         </a>

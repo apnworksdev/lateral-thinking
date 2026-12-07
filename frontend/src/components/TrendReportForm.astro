@@ -7,7 +7,7 @@
  */
 ---
 
-<form class="trend" data-trend-form>
+<form class="trend" data-trend-form novalidate>
   <p class="trend__title">Trend Report</p>
   <div class="trend__row">
     <label class="trend__field">
@@ -22,11 +22,28 @@
     </label>
     <button type="submit" class="trend__submit">[ Download ]</button>
   </div>
+  <div class="trend__consent" data-field>
+    <input
+      type="checkbox"
+      id="consent-trend"
+      name="marketing"
+      required
+      data-required-message="Please accept to receive the Trend Report."
+    />
+    <label for="consent-trend">
+      I agree to receive the Trend Report and occasional emails from Lateral. You can unsubscribe at any time. See our
+      <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+    </label>
+  </div>
   <p class="trend__status" data-trend-status role="status" hidden></p>
 </form>
 
 <script>
   import { isHubspotConfigured, submitToHubspot } from "../scripts/hubspot";
+  import { bindFormValidation, validateForm } from "../scripts/form-validate";
+
+  const MARKETING_TEXT =
+    "I agree to receive the Trend Report and occasional emails from Lateral. You can unsubscribe at any time. See our Privacy Policy.";
 
   const PDF_URL = "/trend-report.pdf";
 
@@ -55,10 +72,15 @@
     form.dataset.bound = "true";
 
     const status = form.querySelector<HTMLElement>("[data-trend-status]");
+    bindFormValidation(form);
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!status) return;
+      if (!validateForm(form)) {
+        status.hidden = true;
+        return;
+      }
 
       status.hidden = false;
       status.textContent = "Sending…";
@@ -66,7 +88,7 @@
       const data = new FormData(form);
       const email = String(data.get("email") ?? "");
 
-      if (!isHubspotConfigured("trend") || !(await submitToHubspot("trend", { email }))) {
+      if (!isHubspotConfigured("trend") || !(await submitToHubspot("trend", { email }, { consentText: MARKETING_TEXT, marketingText: MARKETING_TEXT }))) {
         status.textContent = "Something went wrong. Try again.";
         return;
       }

@@ -1,8 +1,16 @@
 # La config activa del site está en frontend/netlify.toml
 # (Package directory = frontend en la UI de Netlify).
 # Este archivo en raíz evita un base=frontend viejo y alinea el publish.
+# Staging / previews must not be indexed. Netlify can't scope [[headers]] per deploy
+# context, so for every non-production deploy we append X-Robots-Tag to the _headers
+# file in the publish dir (covers static assets). Pages themselves also get
+# <meta name="robots" content="noindex"> from Layout.astro (PUBLIC_NOINDEX_DEPLOY,
+# set in astro.config.mjs from CONTEXT), because SSR responses skip _headers.
 [build]
-  command = "npm --workspace app run build"
+  command = """
+npm --workspace app run build && \
+if [ "$CONTEXT" != "production" ] && [ -d frontend/dist ]; then printf '/*\\n  X-Robots-Tag: noindex\\n' >> frontend/dist/_headers; fi
+"""
   publish = "frontend/dist"
 
 [build.environment]

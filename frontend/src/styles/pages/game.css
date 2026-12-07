@@ -67,6 +67,7 @@ html:has(.lt-game:not([hidden])) {
 }
 
 .lt-game__close {
+  position: relative;
   padding: 0;
   border: 0;
   background: none;
@@ -80,6 +81,27 @@ html:has(.lt-game:not([hidden])) {
 .lt-game__close:hover,
 .lt-game__close:focus-visible {
   color: var(--color-grey-dark);
+}
+
+/* Área clicable mínima de 44×44 (cierre y botones del juego) sin cambiar el diseño. */
+.lt-game__close::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+.lt-game__btn::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 .lt-game__stage {
@@ -230,6 +252,7 @@ html:has(.lt-game:not([hidden])) {
 }
 
 .lt-game__btn {
+  position: relative;
   padding: 0;
   border: 0;
   background: none;
